@@ -79,6 +79,11 @@
   td.rec{font-variant-numeric:tabular-nums;white-space:nowrap}
   tr.flash td{animation:flash 1.6s ease-out}
   @keyframes flash{0%{background:var(--gold)}100%{background:transparent}}
+  /* game-day email signup */
+  .gd-form{display:grid;gap:10px;margin-top:12px} @media(min-width:768px){.gd-form{grid-template-columns:1fr 1fr}}
+  .gd-form label{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin-bottom:4px}
+  .gd-form input[type=email],.gd-form select{width:100%;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:var(--radius);padding:10px 12px;font-size:16px;font-family:inherit}
+  .gd-form .gd-wide{grid-column:1/-1}
   /* how it works */
   .grid2{display:grid;gap:12px;margin-top:12px} @media(min-width:768px){.grid2{grid-template-columns:1fr 1fr}}
   .how h3{font-family:"Oswald",sans-serif;font-size:17px;font-weight:600;text-transform:uppercase;margin:0 0 6px}
@@ -110,6 +115,12 @@
 <script>
 (function(){
 "use strict";
+
+/* Game-day email signup — Kit form "Cargaran Game Day" (ID 10260822),
+   wired Nov 29, 2026. Input names match the form's embed code exactly:
+   email_address / fields[favorite_team] / fields[second_team]. */
+var GAMEDAY_FORM_ENDPOINT = "https://app.kit.com/forms/10260822/subscriptions";
+
 var LS_AD = "cargaran.ratings.adstate";
 var SNAP = window.CARGARAN_SNAPSHOT || { meta:{}, teams:[], predictions:[] };
 var state = { q:"", sortKey:"rank", sortDir:1 };
@@ -153,6 +164,30 @@ function gameHtml(g){
     + '<p class="xs dim" style="margin:8px 0 0">Win probability: '+esc(a.name)+' '+a.winProb+'% &middot; '+esc(b.name)+' '+b.winProb+'%'
     + '<br>Projected total yards: '+esc(a.name)+' '+a.yds+' &middot; '+esc(b.name)+' '+b.yds+'</p>'
     + '</div>';
+}
+
+/* ---------- Game-day email signup ----------
+   Per-team signup (Danny's product logic: all people care about is their
+   team). Plain HTML form posting straight to Kit — no JS submit handling,
+   no API key on the page. Team dropdowns are populated from SNAP.teams. */
+function teamOptions(placeholder){
+  var names = SNAP.teams.map(function(t){ return t.team; }).sort();
+  return '<option value="">'+esc(placeholder)+'</option>' + names.map(function(n){
+    return '<option value="'+esc(n)+'">'+esc(n)+'</option>';
+  }).join("");
+}
+function signupHtml(){
+  return '<section><h2 class="sec">Game-Day Email</h2>'
+    + '<div class="card"><p class="small" style="margin:0;line-height:1.6">One email, the morning of the game — our pick and projected score, the key numbers, and what people are saying about the matchup. <strong>Only when your team plays.</strong> No spam in between, unsubscribe any time.</p>'
+    + '<form class="gd-form" method="post" action="'+GAMEDAY_FORM_ENDPOINT+'">'
+    + '<div class="gd-wide"><label for="gdEmail">Email address</label>'
+    + '<input type="email" id="gdEmail" name="email_address" required autocomplete="email" placeholder="you@example.com"></div>'
+    + '<div><label for="gdTeam1">Your team</label>'
+    + '<select id="gdTeam1" name="fields[favorite_team]" required>'+teamOptions("Choose your team…")+'</select></div>'
+    + '<div><label for="gdTeam2">Second team (optional)</label>'
+    + '<select id="gdTeam2" name="fields[second_team]">'+teamOptions("None")+'</select></div>'
+    + '<div class="gd-wide"><button class="btn primary" type="submit" style="justify-content:center;width:100%">Get my team&rsquo;s game-day email</button></div>'
+    + '</form></div></section>';
 }
 
 /* ---------- Ratings table ---------- */
@@ -215,6 +250,8 @@ function render(){
     + '<section><h2 class="sec">This Week &mdash; Predictions</h2>'
     + '<p class="dim small" style="margin:6px 0 0">'+esc(meta.predictionsLabel || "")+'. Predicted scores from the Cargaran system, published before the games are played.</p>'
     + '<div class="games">'+SNAP.predictions.map(gameHtml).join("")+'</div></section>'
+
+    + signupHtml()
 
     + '<section><h2 class="sec">The Ratings</h2>'
     + '<p class="dim small" style="margin:6px 0 0">All 138 FBS teams. Tap a column heading to sort; search takes you straight to a team.</p>'
@@ -311,7 +348,7 @@ function maybeShowAd(){
 })();
 
 /* Test hook (used by the offline verification harness; harmless in production). */
-window.__CARGARAN = { state: state, visibleTeams: visibleTeams, teamMatches: teamMatches, ratingsHtml: ratingsHtml, gameHtml: gameHtml, trackRecordHtml: trackRecordHtml, SNAP: SNAP };
+window.__CARGARAN = { state: state, visibleTeams: visibleTeams, teamMatches: teamMatches, ratingsHtml: ratingsHtml, gameHtml: gameHtml, trackRecordHtml: trackRecordHtml, signupHtml: signupHtml, GAMEDAY_FORM_ENDPOINT: GAMEDAY_FORM_ENDPOINT, SNAP: SNAP };
 })();
 </script>
 </body>

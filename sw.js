@@ -1,8 +1,9 @@
-// cargaran-ratings-v3 — app-shell service worker.
+// cargaran-ratings-v4 — app-shell service worker.
 // Cache-first shell. The app has no live data feeds: ratings and predictions
 // ship inside data.js, so a weekly refresh replaces data.js (and this cache
 // version bumps with it when the shell itself changes).
-const CACHE = 'cargaran-ratings-v3';
+// v4: game-day email signup blocks added to index.html and about.html.
+const CACHE = 'cargaran-ratings-v4';
 const SHELL = ['./', './index.html', './about.html', './data.js', './manifest.json', './icon-192.png', './icon-512.png', './icon-512-maskable.png'];
 
 self.addEventListener('install', (event) => {

@@ -35,6 +35,12 @@
   .prose ul{margin:10px 0 0;padding-left:20px}
   .prose li{font-size:14.5px;line-height:1.65;margin-top:6px;max-width:70ch}
   .backlink{font-size:13.5px;font-weight:600}
+  /* game-day email signup */
+  .gd-form{display:grid;gap:10px;margin-top:12px} @media(min-width:768px){.gd-form{grid-template-columns:1fr 1fr}}
+  .gd-form label{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin-bottom:4px}
+  .gd-form input[type=email],.gd-form select{width:100%;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:var(--radius);padding:10px 12px;font-size:16px;font-family:inherit}
+  .gd-form .gd-wide{grid-column:1/-1}
+  .gd-btn{border:1px solid var(--accent);background:var(--accent);color:var(--accent-text);border-radius:999px;padding:0 16px;font-weight:700;font-size:13.5px;min-height:40px;width:100%;cursor:pointer;font-family:inherit}
   footer{margin-top:32px;font-size:12px;line-height:1.6;color:var(--dim)}
 </style>
 </head>
@@ -85,11 +91,46 @@
     </ul>
   </section>
 
+  <section>
+    <h2 class="sec">Game-Day Email</h2>
+    <div class="card" style="margin-top:12px">
+      <p class="small" style="margin:0;line-height:1.6">One email, the morning of the game — our pick and projected score, the key numbers, and what people are saying about the matchup. <strong>Only when your team plays.</strong> No spam in between, unsubscribe any time.</p>
+      <!-- Game-day email signup — Kit form "Cargaran Game Day" (ID 10260822),
+           wired Nov 29, 2026. Input names match the form's embed code exactly:
+           email_address / fields[favorite_team] / fields[second_team]. -->
+      <form class="gd-form" method="post" action="https://app.kit.com/forms/10260822/subscriptions">
+        <div class="gd-wide"><label for="gdEmail">Email address</label>
+          <input type="email" id="gdEmail" name="email_address" required autocomplete="email" placeholder="you@example.com"></div>
+        <div><label for="gdTeam1">Your team</label>
+          <select id="gdTeam1" name="fields[favorite_team]" required><option value="">Choose your team…</option></select></div>
+        <div><label for="gdTeam2">Second team (optional)</label>
+          <select id="gdTeam2" name="fields[second_team]"><option value="">None</option></select></div>
+        <div class="gd-wide"><button class="gd-btn" type="submit">Get my team&rsquo;s game-day email</button></div>
+      </form>
+    </div>
+  </section>
+
   <footer>Cargaran Ratings &middot; Cargaran<br>
   <a href="index.html">Ratings &amp; predictions</a> &middot; <a href="https://muse.ai/s/cargaran-privacy-policies-bxn6yr32nxfxd3/Yr1BlH4d2e_Ij47E-6pFnceC9TTk2ppeSZ08MAP-DOQ#cargaran-ratings">Privacy Policy</a></footer>
 
 </div>
+<script src="data.js"></script>
 <script>
+/* Populate the game-day signup team dropdowns from the same snapshot the
+   ratings page uses (all 138 FBS teams, alphabetical). */
+(function(){
+  var teams = ((window.CARGARAN_SNAPSHOT || {}).teams || []).map(function(t){ return t.team; }).sort();
+  function fill(id){
+    var sel = document.getElementById(id);
+    if(!sel) return;
+    teams.forEach(function(name){
+      var opt = document.createElement("option");
+      opt.value = name; opt.textContent = name;
+      sel.appendChild(opt);
+    });
+  }
+  fill("gdTeam1"); fill("gdTeam2");
+})();
 if ("serviceWorker" in navigator) { navigator.serviceWorker.register("./sw.js").catch(function(){}); }
 </script>
 </body>
