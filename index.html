@@ -32,6 +32,19 @@
   .hero{background:var(--accent-deep);color:#f4f1e8;border-radius:var(--radius);padding:16px}
   .hero .sub{color:#cfe3d4;font-size:14px;margin-top:8px;line-height:1.55}
   .hero .kicker{color:var(--gold)}
+  /* track-record strip (style guide §8) — canonical Cargaran tokens, scoped
+     locally until the whole site migrates to the canonical palette */
+  .trackrecord,.tr-caption{--tr-surface:#FFFFFF;--tr-border:#DDD3BD;--tr-text:#14213A;--tr-dim:#5B6B82;--tr-gold:#C9920E}
+  .trackrecord{
+    margin-top:16px;border:1px solid var(--tr-border);border-left:4px solid var(--tr-gold);
+    background:var(--tr-surface);color:var(--tr-text);border-radius:var(--radius);padding:12px 16px;
+    font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+  .trackrecord .tr-label{color:var(--tr-dim);font-weight:500}
+  /* caption under the strip (style guide §8) — same gate as the strip,
+     small sub-line on the strip's scoped tokens */
+  .tr-caption{margin:6px 0 0;padding:0 2px;font-size:12.5px;line-height:1.5;color:var(--tr-dim)}
+  .tr-caption a{color:var(--tr-text);font-weight:600;white-space:nowrap}
+  @media (prefers-color-scheme: dark){ .trackrecord,.tr-caption{--tr-surface:#0F2242;--tr-border:#27436E;--tr-text:#F0EAD9;--tr-dim:#9FB0C6;--tr-gold:#E0AA2E} }
   /* predictions */
   .games{display:grid;gap:12px;margin-top:12px} @media(min-width:768px){.games{grid-template-columns:1fr 1fr}}
   .game-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -103,6 +116,25 @@ var state = { q:"", sortKey:"rank", sortDir:1 };
 
 function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function fmtRating(v){ return (v>0?"+":"") + Number(v).toFixed(1); }
+
+/* ---------- Track record (style guide §8) ----------
+   Live, on-the-record season record from SNAP.trackRecord (tracker Grading
+   sheet is the source — never backtest/archive numbers). Renders ONLY when
+   at least one game is graded AND the win rate is >= 70%; otherwise the
+   strip does not exist on the page at all. */
+function trackRecordHtml(){
+  var tr = SNAP.trackRecord || {};
+  var w = Number(tr.wins) || 0, l = Number(tr.losses) || 0;
+  var graded = w + l;
+  if(graded < 1) return "";
+  var pct = w / graded;
+  if(pct < 0.70) return "";
+  return '<div class="trackrecord"><span class="tr-label">Predictions this season:</span> '
+    + w + '\u2013' + l + ' &middot; ' + (pct * 100).toFixed(1) + '% &middot; ' + graded + ' graded</div>'
+    /* caption (style guide §8): essential context visible without a click,
+       rendered only when the strip renders, same gate */
+    + '<p class="tr-caption">Winner picks across every graded game. The best public systems and the betting market&rsquo;s closing line live in the low-to-mid 70s. <a href="about.html">How it works</a></p>';
+}
 
 /* ---------- Predictions ---------- */
 function gameHtml(g){
@@ -178,6 +210,8 @@ function render(){
     + '<p class="sub">One number for every FBS team — how many points better or worse than an average team on a neutral field — plus the system&rsquo;s published predictions for this week&rsquo;s games. Every prediction is made before kickoff and graded after. No exceptions.</p>'
     + '<p class="sub" style="margin-top:6px">Ratings through '+esc(meta.ratingsAsOf || "")+'. The full composite refresh lands Wednesday, December 2.</p></div>'
 
+    + trackRecordHtml()
+
     + '<section><h2 class="sec">This Week &mdash; Predictions</h2>'
     + '<p class="dim small" style="margin:6px 0 0">'+esc(meta.predictionsLabel || "")+'. Predicted scores from the Cargaran system, published before the games are played.</p>'
     + '<div class="games">'+SNAP.predictions.map(gameHtml).join("")+'</div></section>'
@@ -197,7 +231,7 @@ function render(){
 
     + '<footer>Cargaran Ratings &middot; Cargaran<br>'
     + 'Ratings data as of '+esc(meta.ratingsAsOf || "")+' &middot; Predictions published '+esc(meta.generated || "")+', before kickoff.<br>'
-    + '<a href="https://muse.ai/s/cargaran-privacy-policies-bxn6yr32nxfxd3/Yr1BlH4d2e_Ij47E-6pFnceC9TTk2ppeSZ08MAP-DOQ#cargaran-ratings">Privacy Policy</a></footer>';
+    + '<a href="about.html">How Cargaran works</a> &middot; <a href="https://muse.ai/s/cargaran-privacy-policies-bxn6yr32nxfxd3/Yr1BlH4d2e_Ij47E-6pFnceC9TTk2ppeSZ08MAP-DOQ#cargaran-ratings">Privacy Policy</a></footer>';
   document.getElementById("app").innerHTML = html;
   wire();
 }
@@ -277,7 +311,7 @@ function maybeShowAd(){
 })();
 
 /* Test hook (used by the offline verification harness; harmless in production). */
-window.__CARGARAN = { state: state, visibleTeams: visibleTeams, teamMatches: teamMatches, ratingsHtml: ratingsHtml, gameHtml: gameHtml, SNAP: SNAP };
+window.__CARGARAN = { state: state, visibleTeams: visibleTeams, teamMatches: teamMatches, ratingsHtml: ratingsHtml, gameHtml: gameHtml, trackRecordHtml: trackRecordHtml, SNAP: SNAP };
 })();
 </script>
 </body>

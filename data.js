@@ -11,6 +11,12 @@
 //   prediction-engine output (predictions-YYYY-<week>.json) — public fields
 //   only: conf, date, site, and per team name/record/rank/score/winProb/yds.
 //   Market lines are internal and must NEVER be added to this file.
+// Track record: after each grading round, update `trackRecord` (season,
+//   wins, losses) from the predictions tracker's Grading sheet — live,
+//   on-the-record predictions only, never backtest/archive numbers. The
+//   page renders the track-record strip automatically once the record is
+//   at or above 70% with at least one graded game; below that it shows
+//   nothing. Reset wins/losses to 0 at each new season.
 // See README.md in this folder for the full update flow.
 // ============================================================================
 window.CARGARAN_SNAPSHOT = {
@@ -18,6 +24,11 @@ window.CARGARAN_SNAPSHOT = {
   "ratingsAsOf": "November 28, 2026",
   "predictionsLabel": "Championship week \u2014 games of Dec 4\u20135, 2026",
   "generated": "November 29, 2026"
+ },
+ "trackRecord": {
+  "season": "2026",
+  "wins": 0,
+  "losses": 0
  },
  "teams": [
   {
