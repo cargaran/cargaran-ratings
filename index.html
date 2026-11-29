@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="description" content="Cargaran Ratings — one rating for every FBS college football team, plus the system's published predictions for this week's games." />
+<link rel="icon" type="image/png" href="icon-192.png" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#0c6b34" />
+<title>Cargaran Ratings — College Football</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{ color-scheme:light dark; --bg:#eef0e9; --surface:#ffffff; --surface2:#f4f6ef; --text:#14201a; --dim:#5c6a61; --border:#d4dacd; --accent:#0c6b34; --accent-deep:#0c2e1f; --accent-text:#ffffff; --gold:#f5b921; --radius:12px; }
+  @media (prefers-color-scheme: dark){ :root{ --bg:#0b0f0d; --surface:#131a16; --surface2:#0c2e1f; --text:#f4f1e8; --dim:#9db3a5; --border:#26332b; --accent:#2fbf71; --accent-deep:#0c2e1f; --accent-text:#06110b; } }
+  *{box-sizing:border-box} html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+  .font-display{font-family:"Oswald","Arial Narrow",system-ui,sans-serif}
+  .wrap{max-width:1024px;margin:0 auto;padding:16px 16px 40px}
+  button{font-family:inherit;cursor:pointer;min-height:2rem}
+  a{color:var(--accent)}
+  .pill{display:inline-flex;align-items:center;gap:.3rem;font-family:"Oswald",sans-serif;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:.2rem .55rem;border-radius:999px;white-space:nowrap;background:var(--gold);color:#231a02}
+  .card{border:1px solid var(--border);background:var(--surface);border-radius:var(--radius);padding:16px}
+  h1{font-family:"Oswald",sans-serif;font-size:42px;font-weight:600;text-transform:uppercase;line-height:1;margin:4px 0 0}
+  h2.sec{font-family:"Oswald",sans-serif;font-size:24px;font-weight:600;text-transform:uppercase;margin:0}
+  .kicker{font-family:"Oswald",sans-serif;font-size:12px;font-weight:600;letter-spacing:.25em;text-transform:uppercase;color:var(--accent)}
+  .dim{color:var(--dim)} .small{font-size:13px} .xs{font-size:12px}
+  section{margin-top:40px}
+  .hero{background:var(--accent-deep);color:#f4f1e8;border-radius:var(--radius);padding:16px}
+  .hero .sub{color:#cfe3d4;font-size:14px;margin-top:8px;line-height:1.55}
+  .hero .kicker{color:var(--gold)}
+  /* predictions */
+  .games{display:grid;gap:12px;margin-top:12px} @media(min-width:768px){.games{grid-template-columns:1fr 1fr}}
+  .game-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .trow{display:flex;align-items:baseline;gap:8px;padding:7px 0;border-bottom:1px solid var(--border)}
+  .trow:last-of-type{border-bottom:0}
+  .tname{flex:1 1 auto;font-size:15.5px;font-weight:600;line-height:1.25}
+  .tname .rk{display:block;font-size:12px;font-weight:500;color:var(--dim)}
+  .tscore{font-family:"Oswald",sans-serif;font-size:30px;font-weight:600;line-height:1;flex:none}
+  .trow.win .tname{font-weight:700}
+  .trow.win .tscore{color:var(--accent)}
+  .probbar{height:8px;border-radius:999px;background:var(--border);overflow:hidden;display:flex;margin-top:10px}
+  .probbar i{display:block;height:100%;background:var(--accent)}
+  .probbar b{display:block;height:100%;background:var(--dim);opacity:.45}
+  /* ratings table */
+  .controls{margin-top:12px}
+  input[type=search]{width:100%;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:var(--radius);padding:10px 12px;font-size:16px}
+  .search-actions{display:flex;gap:8px;margin-top:8px}
+  .btn{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:0 16px;font-weight:700;font-size:13.5px;display:inline-flex;align-items:center;gap:7px;min-height:40px}
+  .btn.primary{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+  table.ratings{width:100%;border-collapse:collapse;margin-top:12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;font-size:14.5px}
+  table.ratings th{font-family:"Oswald",sans-serif;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;text-align:left;padding:9px 10px;background:var(--surface2);border-bottom:1px solid var(--border);white-space:nowrap}
+  table.ratings th.sortable{cursor:pointer;user-select:none}
+  table.ratings th .arrow{color:var(--accent);font-size:10px}
+  table.ratings td{padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:baseline}
+  table.ratings tr:last-child td{border-bottom:0}
+  table.ratings tr.cut td{border-bottom:2px solid var(--dim)}
+  td.rk,th.rk{width:44px;color:var(--dim);font-family:"Oswald",sans-serif;font-weight:600}
+  td.rt,th.rt{text-align:right;font-variant-numeric:tabular-nums}
+  td.rt{font-family:"Oswald",sans-serif;font-weight:600;font-size:16px}
+  td.tm{font-weight:600}
+  td.cf{color:var(--dim);font-size:13px;white-space:nowrap}
+  td.rec{font-variant-numeric:tabular-nums;white-space:nowrap}
+  tr.flash td{animation:flash 1.6s ease-out}
+  @keyframes flash{0%{background:var(--gold)}100%{background:transparent}}
+  /* how it works */
+  .grid2{display:grid;gap:12px;margin-top:12px} @media(min-width:768px){.grid2{grid-template-columns:1fr 1fr}}
+  .how h3{font-family:"Oswald",sans-serif;font-size:17px;font-weight:600;text-transform:uppercase;margin:0 0 6px}
+  .how p{margin:0;font-size:14px;line-height:1.6}
+  /* ad overlay */
+  .overlay{position:fixed;inset:0;background:rgba(10,14,12,.6);display:none;align-items:center;justify-content:center;padding:20px;z-index:60}
+  .overlay.open{display:flex}
+  .sheet{background:var(--surface);color:var(--text);width:100%;max-width:480px;border-radius:16px;padding:22px 20px}
+  .ad-box{border:1.5px dashed var(--border);border-radius:14px;padding:18px 14px;text-align:center;background:var(--surface2);margin-top:14px}
+  footer{margin-top:32px;font-size:12px;line-height:1.6;color:var(--dim)}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<div class="overlay" id="adModal" role="dialog" aria-modal="true" aria-labelledby="adTitle">
+  <div class="sheet">
+    <h2 id="adTitle" class="font-display" style="margin:0;font-size:24px;text-transform:uppercase">Ad break</h2>
+    <div class="ad-box">
+      <div class="xs" style="letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:700">Advertisement</div>
+      <p class="small" style="line-height:1.55">In the store app a short ad plays here. Ads run only when the app opens — from the second open onward, the first open after install is always ad-free — and at most once an hour in a long session. No other ad placements anywhere.</p>
+      <p class="font-display" id="adCount" style="font-size:18px;margin:8px 0 0">5</p>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:16px"><button class="btn primary" id="adClose" disabled style="flex:1;justify-content:center">Close</button></div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script>
+(function(){
+"use strict";
+var LS_AD = "cargaran.ratings.adstate";
+var SNAP = window.CARGARAN_SNAPSHOT || { meta:{}, teams:[], predictions:[] };
+var state = { q:"", sortKey:"rank", sortDir:1 };
+
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function fmtRating(v){ return (v>0?"+":"") + Number(v).toFixed(1); }
+
+/* ---------- Predictions ---------- */
+function gameHtml(g){
+  var a = g.teams[0], b = g.teams[1];
+  function row(t){
+    var win = t.score > (t===a ? b.score : a.score);
+    return '<div class="trow'+(win?' win':'')+'">'
+      + '<div class="tname">'+esc(t.name)+'<span class="rk">Cargaran No. '+t.rank+' &middot; '+esc(t.record)+'</span></div>'
+      + '<div class="tscore">'+t.score+'</div></div>';
+  }
+  return '<div class="card">'
+    + '<div class="game-head"><span class="pill">'+esc(g.conf)+' Championship</span>'
+    + '<span class="dim small">'+esc(g.date)+' &middot; '+esc(g.site)+'</span></div>'
+    + '<div style="margin-top:8px">'+row(a)+row(b)+'</div>'
+    + '<div class="probbar" aria-hidden="true"><i style="width:'+a.winProb+'%"></i><b style="width:'+b.winProb+'%"></b></div>'
+    + '<p class="xs dim" style="margin:8px 0 0">Win probability: '+esc(a.name)+' '+a.winProb+'% &middot; '+esc(b.name)+' '+b.winProb+'%'
+    + '<br>Projected total yards: '+esc(a.name)+' '+a.yds+' &middot; '+esc(b.name)+' '+b.yds+'</p>'
+    + '</div>';
+}
+
+/* ---------- Ratings table ---------- */
+function teamMatches(t, q){
+  if(!q) return true;
+  q = q.toLowerCase();
+  return t.team.toLowerCase().indexOf(q) !== -1
+      || t.conf.toLowerCase().indexOf(q) !== -1
+      || t.confShort.toLowerCase().indexOf(q) !== -1;
+}
+function visibleTeams(){
+  var rows = SNAP.teams.filter(function(t){ return teamMatches(t, state.q); });
+  var k = state.sortKey, d = state.sortDir;
+  rows.sort(function(x, y){
+    var r;
+    if(k === "team") r = x.team < y.team ? -1 : (x.team > y.team ? 1 : 0);
+    else if(k === "conf") r = x.confShort < y.confShort ? -1 : (x.confShort > y.confShort ? 1 : (x.confShort === y.confShort ? x.rank - y.rank : 0));
+    else if(k === "rating") r = x.rating - y.rating;
+    else r = x.rank - y.rank;
+    return r * d;
+  });
+  return rows;
+}
+function arrow(key){ return state.sortKey === key ? ' <span class="arrow">'+(state.sortDir === 1 ? "▲" : "▼")+'</span>' : ""; }
+function ratingsHtml(){
+  var rows = visibleTeams();
+  var body = rows.map(function(t){
+    return '<tr data-team="'+esc(t.team)+'"'+(t.rank === 25 && !state.q ? ' class="cut"' : '')+'>'
+      + '<td class="rk">'+t.rank+'</td>'
+      + '<td class="tm">'+esc(t.team)+'</td>'
+      + '<td class="cf" title="'+esc(t.conf)+'">'+esc(t.confShort)+'</td>'
+      + '<td class="rec">'+t.w+'-'+t.l+'</td>'
+      + '<td class="rt">'+fmtRating(t.rating)+'</td></tr>';
+  }).join("");
+  if(!rows.length) body = '<tr><td colspan="5" class="dim" style="padding:14px 10px">No teams match that search.</td></tr>';
+  return '<div class="controls">'
+    + '<input type="search" id="searchInput" placeholder="Search teams or conferences…" value="'+esc(state.q)+'" aria-label="Search teams">'
+    + '<div class="search-actions"><button class="btn primary" id="searchBtn" type="button">Search</button>'
+    + '<button class="btn" id="clearBtn" type="button" style="display:'+(state.q ? "inline-flex" : "none")+'">Clear</button>'
+    + '<span class="small dim" style="align-self:center">'+rows.length+' of '+SNAP.teams.length+' teams</span></div></div>'
+    + '<div style="overflow-x:auto"><table class="ratings"><thead><tr>'
+    + '<th class="rk sortable" data-sort="rank">Rk'+arrow("rank")+'</th>'
+    + '<th class="sortable" data-sort="team">Team'+arrow("team")+'</th>'
+    + '<th class="sortable" data-sort="conf">Conf'+arrow("conf")+'</th>'
+    + '<th>Record</th>'
+    + '<th class="rt sortable" data-sort="rating" style="text-align:right">Cargaran Rating'+arrow("rating")+'</th>'
+    + '</tr></thead><tbody>'+body+'</tbody></table></div>';
+}
+
+/* ---------- Page ---------- */
+function render(){
+  var meta = SNAP.meta || {};
+  var html = '<div class="hero"><div class="kicker">Cargaran &middot; College Football</div>'
+    + '<h1>Cargaran Ratings</h1>'
+    + '<p class="sub">One number for every FBS team — how many points better or worse than an average team on a neutral field — plus the system&rsquo;s published predictions for this week&rsquo;s games. Every prediction is made before kickoff and graded after. No exceptions.</p>'
+    + '<p class="sub" style="margin-top:6px">Ratings through '+esc(meta.ratingsAsOf || "")+'. The full composite refresh lands Wednesday, December 2.</p></div>'
+
+    + '<section><h2 class="sec">This Week &mdash; Predictions</h2>'
+    + '<p class="dim small" style="margin:6px 0 0">'+esc(meta.predictionsLabel || "")+'. Predicted scores from the Cargaran system, published before the games are played.</p>'
+    + '<div class="games">'+SNAP.predictions.map(gameHtml).join("")+'</div></section>'
+
+    + '<section><h2 class="sec">The Ratings</h2>'
+    + '<p class="dim small" style="margin:6px 0 0">All 138 FBS teams. Tap a column heading to sort; search takes you straight to a team.</p>'
+    + '<div id="ratingsWrap">'+ratingsHtml()+'</div></section>'
+
+    + '<section><h2 class="sec">How It Works</h2>'
+    + '<p class="small" style="line-height:1.65;margin:8px 0 0">The Cargaran Rating is a single number for every team: its expected margin against an average FBS team on a neutral field. Georgia at +14.6 would be favored by about two touchdowns over that average team; a team at &minus;7 would be a touchdown underdog. That one number drives everything on this page — including the predicted scores above.</p>'
+    + '<div class="grid2 how">'
+    + '<div class="card"><h3>Built from every game</h3><p>The rating is built from game results, the strength of the opponents in those games, how efficiently each team moves the ball and stops the other side, and r&eacute;sum&eacute; — what a team has actually accomplished, not just how it looked doing it.</p></div>'
+    + '<div class="card"><h3>Predicted, then graded</h3><p>Before each week&rsquo;s big games, the system publishes a predicted score, a win probability, and projected yardage. After the games, every prediction is graded against what really happened — hits and misses alike — and the errors are used to recalibrate the system.</p></div>'
+    + '<div class="card"><h3>Our own data</h3><p>The system charts its own play-by-play data from every game it rates — who produced what, against whom, in what situation — instead of renting somebody else&rsquo;s numbers. The dataset grows with every round of the season.</p></div>'
+    + '<div class="card"><h3>One number, on the record</h3><p>Components stay under the hood; what the public gets is the rating and the predictions, published on a schedule — refreshed weekly in season and again with each playoff rankings release — so the track record is there for anyone to check.</p></div>'
+    + '</div></section>'
+
+    + '<footer>Cargaran Ratings &middot; Cargaran<br>'
+    + 'Ratings data as of '+esc(meta.ratingsAsOf || "")+' &middot; Predictions published '+esc(meta.generated || "")+', before kickoff.<br>'
+    + '<a href="https://muse.ai/s/cargaran-privacy-policies-bxn6yr32nxfxd3/Yr1BlH4d2e_Ij47E-6pFnceC9TTk2ppeSZ08MAP-DOQ#cargaran-ratings">Privacy Policy</a></footer>';
+  document.getElementById("app").innerHTML = html;
+  wire();
+}
+
+function rerenderRatings(){
+  document.getElementById("ratingsWrap").innerHTML = ratingsHtml();
+  wireRatings();
+}
+function applySearch(jump){
+  var input = document.getElementById("searchInput");
+  if(input) state.q = input.value.trim();
+  rerenderRatings();
+  if(jump && state.q){
+    var rows = visibleTeams();
+    var exact = rows.filter(function(t){ return t.team.toLowerCase() === state.q.toLowerCase(); });
+    var target = exact.length === 1 ? exact[0] : (rows.length === 1 ? rows[0] : null);
+    if(target){
+      var el = document.querySelector('tr[data-team="'+target.team.replace(/"/g,'\\"')+'"]');
+      if(el){ el.scrollIntoView({ block:"center", behavior:"smooth" }); el.classList.add("flash"); }
+    }
+  }
+}
+function wireRatings(){
+  var input = document.getElementById("searchInput");
+  if(input){
+    input.addEventListener("input", function(){ applySearch(false); var el = document.getElementById("searchInput"); if(el){ el.focus(); var v = el.value; el.value = ""; el.value = v; } });
+    input.addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); applySearch(true); } });
+  }
+  var sb = document.getElementById("searchBtn");
+  if(sb) sb.addEventListener("click", function(){ applySearch(true); });
+  var cb = document.getElementById("clearBtn");
+  if(cb) cb.addEventListener("click", function(){ state.q = ""; rerenderRatings(); });
+  Array.prototype.forEach.call(document.querySelectorAll("th.sortable"), function(th){
+    th.addEventListener("click", function(){
+      var k = th.getAttribute("data-sort");
+      if(state.sortKey === k){ state.sortDir = -state.sortDir; }
+      else { state.sortKey = k; state.sortDir = (k === "rating") ? -1 : 1; }
+      rerenderRatings();
+    });
+  });
+}
+function wire(){ wireRatings(); }
+
+/* ---------- Ad placeholder (store-build pattern) ---------- */
+function adState(){
+  try { return JSON.parse(localStorage.getItem(LS_AD) || "{}") || {}; } catch(e){ return {}; }
+}
+function saveAdState(s){ try { localStorage.setItem(LS_AD, JSON.stringify(s)); } catch(e){} }
+function maybeShowAd(){
+  var s = adState();
+  var now = Date.now();
+  if((s.opens || 0) >= 2 && now - (s.lastAd || 0) >= 3600000){
+    s.lastAd = now; saveAdState(s);
+    var modal = document.getElementById("adModal");
+    var close = document.getElementById("adClose");
+    var count = document.getElementById("adCount");
+    var n = 5;
+    close.disabled = true;
+    count.textContent = n;
+    modal.classList.add("open");
+    var timer = setInterval(function(){
+      n -= 1;
+      if(n <= 0){ clearInterval(timer); count.textContent = ""; close.disabled = false; }
+      else count.textContent = n;
+    }, 1000);
+    close.onclick = function(){ modal.classList.remove("open"); };
+  }
+}
+(function init(){
+  var s = adState();
+  s.opens = (s.opens || 0) + 1;
+  saveAdState(s);
+  render();
+  maybeShowAd();
+  setInterval(maybeShowAd, 3600000);
+  if("serviceWorker" in navigator){ navigator.serviceWorker.register("./sw.js").catch(function(){}); }
+})();
+
+/* Test hook (used by the offline verification harness; harmless in production). */
+window.__CARGARAN = { state: state, visibleTeams: visibleTeams, teamMatches: teamMatches, ratingsHtml: ratingsHtml, gameHtml: gameHtml, SNAP: SNAP };
+})();
+</script>
+</body>
+</html>
