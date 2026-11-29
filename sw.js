@@ -1,4 +1,4 @@
-// cargaran-ratings-v5 — app-shell service worker.
+// cargaran-ratings-v8 — app-shell service worker.
 // Cache-first shell. The app has no live data feeds: ratings and predictions
 // ship inside data.js, so a weekly refresh replaces data.js (and this cache
 // version bumps with it when the shell itself changes).
@@ -9,7 +9,11 @@
 //     ratings-click-fix-v1 rides this deploy: tappable team rows with an
 //     expanding detail row, plus ad-overlay-click-fix-v1 (the ad overlay's
 //     Close is enabled immediately and the backdrop dismisses it).
-const CACHE = 'cargaran-ratings-v6';
+// v7: ratings-detail-read-v2 — the expanded detail row is now a short
+//     fan-first read (win probability vs an average FBS team, what the
+//     record says vs the rating, conference standing, poll divergence,
+//     playoff-field line) instead of a repeat of the row's numbers.
+const CACHE = 'cargaran-ratings-v8';
 const SHELL = ['./', './index.html', './about.html', './data.js', './manifest.json', './icon-192.png', './icon-512.png', './icon-512-maskable.png'];
 
 self.addEventListener('install', (event) => {
