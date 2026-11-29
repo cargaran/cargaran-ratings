@@ -5,7 +5,11 @@
 // v4: game-day email signup blocks added to index.html and about.html.
 // v5: ratings table rebuilt — CFP / AP / Coaches poll columns added in
 // Danny's order (CFP, Team, AP, Coaches, Cargaran, Record, Conference).
-const CACHE = 'cargaran-ratings-v5';
+// v6: team logos in the table's Team column (team-logos-v1).
+//     ratings-click-fix-v1 rides this deploy: tappable team rows with an
+//     expanding detail row, plus ad-overlay-click-fix-v1 (the ad overlay's
+//     Close is enabled immediately and the backdrop dismisses it).
+const CACHE = 'cargaran-ratings-v6';
 const SHELL = ['./', './index.html', './about.html', './data.js', './manifest.json', './icon-192.png', './icon-512.png', './icon-512-maskable.png'];
 
 self.addEventListener('install', (event) => {

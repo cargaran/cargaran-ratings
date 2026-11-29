@@ -80,10 +80,26 @@
   td.cg .cg-rk{font-family:"Oswald",sans-serif;font-weight:600;font-size:16px}
   td.cg .cg-rt{color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums;margin-left:4px}
   td.tm{font-weight:600}
+  /* team-logos-v1: .teamlogo component (style guide §6.10) */
+  .teamlogo{position:relative;display:inline-flex;flex:none;width:20px;height:20px;border-radius:6px;background:#fff;border:1px solid var(--border);overflow:hidden;align-items:center;justify-content:center;vertical-align:-5px;margin-right:6px}
+  .teamlogo .tl-ini{font-size:8.5px;font-weight:800;letter-spacing:.02em;color:#5B6B82}
+  .teamlogo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:1px;background:#fff}
   td.cf{color:var(--dim);font-size:13px;white-space:nowrap}
   td.rec{font-variant-numeric:tabular-nums;white-space:nowrap}
   tr.flash td{animation:flash 1.6s ease-out}
   @keyframes flash{0%{background:var(--gold)}100%{background:transparent}}
+  /* ratings-click-fix-v1: team rows are tappable — a click expands a detail
+     row beneath the team (see detailHtml/wireRatings). */
+  table.ratings tbody tr.team-row{cursor:pointer}
+  table.ratings tbody tr.team-row:hover td{background:var(--surface2)}
+  table.ratings tbody tr.team-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  td.tm .chev{display:inline-block;color:var(--dim);font-size:11px;margin-left:6px;transition:transform .15s ease}
+  table.ratings tbody tr.team-row.open .chev{transform:rotate(180deg)}
+  table.ratings tr.detail td{background:var(--surface2);padding:10px 12px 12px}
+  .detail-grid{display:flex;flex-wrap:wrap;gap:10px 26px}
+  .detail-grid .di{min-width:86px}
+  .detail-grid .dl{display:block;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--dim)}
+  .detail-grid .dv{font-weight:600;font-variant-numeric:tabular-nums}
   /* game-day email signup */
   .gd-form{display:grid;gap:10px;margin-top:12px} @media(min-width:768px){.gd-form{grid-template-columns:1fr 1fr}}
   .gd-form label{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin-bottom:4px}
@@ -112,7 +128,7 @@
       <p class="small" style="line-height:1.55">In the store app a short ad plays here. Ads run only when the app opens — from the second open onward, the first open after install is always ad-free — and at most once an hour in a long session. No other ad placements anywhere.</p>
       <p class="font-display" id="adCount" style="font-size:18px;margin:8px 0 0">5</p>
     </div>
-    <div style="display:flex;gap:8px;margin-top:16px"><button class="btn primary" id="adClose" disabled style="flex:1;justify-content:center">Close</button></div>
+    <div style="display:flex;gap:8px;margin-top:16px"><button class="btn primary" id="adClose" style="flex:1;justify-content:center">Close</button></div>
   </div>
 </div>
 
@@ -128,7 +144,7 @@ var GAMEDAY_FORM_ENDPOINT = "https://app.kit.com/forms/10260822/subscriptions";
 
 var LS_AD = "cargaran.ratings.adstate";
 var SNAP = window.CARGARAN_SNAPSHOT || { meta:{}, teams:[], predictions:[] };
-var state = { q:"", sortKey:"rank", sortDir:1 };
+var state = { q:"", sortKey:"rank", sortDir:1, openTeam:null };
 
 function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function fmtRating(v){ return (v>0?"+":"") + Number(v).toFixed(1); }
@@ -234,17 +250,62 @@ function arrow(key){ return state.sortKey === key ? ' <span class="arrow">'+(sta
 function pollCell(v){
   return '<td class="pr">' + (v == null ? '<span class="unranked">&mdash;</span>' : v) + '</td>';
 }
+/* team-logos-v1: hotlinked ESPN logo with initials-chip fallback (§6.10) */
+var LOGO_BASE = "https://a.espncdn.com/i/teamlogos/ncaa/500/";
+function initialsOf(name){ var w = String(name || "").split(/\s+/).filter(Boolean); if(!w.length) return "?"; if(w.length === 1) return w[0].slice(0,2).toUpperCase(); return (w[0].charAt(0) + w[1].charAt(0)).toUpperCase(); }
+function teamLogoHTML(id, label){
+  var h = '<span class="teamlogo" aria-hidden="true"><span class="tl-ini">' + esc(initialsOf(label)) + '</span>';
+  if(id) h += '<img src="' + LOGO_BASE + id + '.png" alt="" loading="lazy" onerror="this.remove()">';
+  return h + '</span>';
+}
+/* ratings-click-fix-v1: the expanded detail row under a tapped team row.
+   Results-first, and built ONLY from fields that exist in data.js. The
+   postseason line renders only when `postseason` is set (null for everyone
+   until the Dec 6 selections fill it in). */
+function pollText(v){ return v == null ? "&mdash;" : "No. " + v; }
+function postseasonText(p){
+  if(p == null) return "";
+  if(typeof p === "string") return esc(p);
+  var parts = [];
+  var name = p.name || p.bowl || p.label || p.event || "";
+  if(name) parts.push(esc(name));
+  if(p.opponent) parts.push("vs " + esc(p.opponent));
+  if(p.date) parts.push(esc(p.date));
+  if(p.site) parts.push(esc(p.site));
+  return parts.join(" &middot; ");
+}
+function detailHtml(t){
+  var items = [
+    ["Cargaran", "No. " + t.rank + " of 138 &middot; " + fmtRating(t.rating)],
+    ["Record", t.w + "&ndash;" + t.l],
+    ["Conference", esc(t.conf)],
+    ["CFP", pollText(t.cfpRank)],
+    ["AP", pollText(t.apRank)],
+    ["Coaches", pollText(t.coachesRank)]
+  ];
+  var ps = postseasonText(t.postseason);
+  if(ps) items.push(["Postseason", ps]);
+  return '<tr class="detail" data-detail-for="'+esc(t.team)+'"><td colspan="7">'
+    + '<div style="font-weight:700;margin-bottom:6px">'+teamLogoHTML(t.espnId, t.team)+esc(t.team)+'</div>'
+    + '<div class="detail-grid">'
+    + items.map(function(it){ return '<div class="di"><span class="dl">'+it[0]+'</span><span class="dv">'+it[1]+'</span></div>'; }).join("")
+    + '</div></td></tr>';
+}
 function ratingsHtml(){
   var rows = visibleTeams();
   var body = rows.map(function(t){
-    return '<tr data-team="'+esc(t.team)+'"'+(t.rank === 25 && !state.q ? ' class="cut"' : '')+'>'
+    var open = state.openTeam === t.team;
+    var cls = "team-row" + (t.rank === 25 && !state.q ? " cut" : "") + (open ? " open" : "");
+    var h = '<tr class="'+cls+'" data-team="'+esc(t.team)+'" tabindex="0" role="button" aria-expanded="'+(open ? "true" : "false")+'" title="Tap for team detail">'
       + pollCell(t.cfpRank)
-      + '<td class="tm">'+esc(t.team)+'</td>'
+      + '<td class="tm">'+teamLogoHTML(t.espnId, t.team)+esc(t.team)+'<span class="chev" aria-hidden="true">&#9662;</span></td>'
       + pollCell(t.apRank)
       + pollCell(t.coachesRank)
       + '<td class="cg"><span class="cg-rk">'+t.rank+'</span><span class="cg-rt">'+fmtRating(t.rating)+'</span></td>'
       + '<td class="rec">'+t.w+'-'+t.l+'</td>'
       + '<td class="cf" title="'+esc(t.conf)+'">'+esc(t.confShort)+'</td></tr>';
+    if(open) h += detailHtml(t);
+    return h;
   }).join("");
   if(!rows.length) body = '<tr><td colspan="7" class="dim" style="padding:14px 10px">No teams match that search.</td></tr>';
   return '<div class="controls">'
@@ -280,7 +341,7 @@ function render(){
     + signupHtml()
 
     + '<section><h2 class="sec">The Ratings</h2>'
-    + '<p class="dim small" style="margin:6px 0 0">Every FBS team that can still reach a bowl game or the Playoff — '+eligibleTeams().length+' of the 138 — with the latest polls beside our ranking: CFP committee rankings of '+esc(meta.cfpAsOf || "")+'; AP and Coaches polls of '+esc(meta.coachesAsOf || "")+'. A dash means unranked in that poll, and our ranking is always a team&rsquo;s true rank among all 138. Tap a column heading to sort; search takes you straight to a team.</p>'
+    + '<p class="dim small" style="margin:6px 0 0">Every FBS team that can still reach a bowl game or the Playoff — '+eligibleTeams().length+' of the 138 — with the latest polls beside our ranking: CFP committee rankings of '+esc(meta.cfpAsOf || "")+'; AP and Coaches polls of '+esc(meta.coachesAsOf || "")+'. A dash means unranked in that poll, and our ranking is always a team&rsquo;s true rank among all 138. Tap a team to see its detail; tap a column heading to sort; search takes you straight to a team.</p>'
     + '<div id="ratingsWrap">'+ratingsHtml()+'</div></section>'
 
     + '<section><h2 class="sec">How It Works</h2>'
@@ -335,6 +396,20 @@ function wireRatings(){
       rerenderRatings();
     });
   });
+  /* ratings-click-fix-v1: tapping a team row toggles its detail row.
+     Re-wired on every rerenderRatings() along with the rest of the table;
+     the detail row itself is rendered from state.openTeam, so a re-render
+     can never leave a detached or duplicated one. */
+  Array.prototype.forEach.call(document.querySelectorAll("tr.team-row"), function(tr){
+    tr.addEventListener("click", function(){
+      var name = tr.getAttribute("data-team");
+      state.openTeam = (state.openTeam === name) ? null : name;
+      rerenderRatings();
+    });
+    tr.addEventListener("keydown", function(e){
+      if(e.key === "Enter" || e.key === " "){ e.preventDefault(); tr.click(); }
+    });
+  });
 }
 function wire(){ wireRatings(); }
 
@@ -352,15 +427,23 @@ function maybeShowAd(){
     var close = document.getElementById("adClose");
     var count = document.getElementById("adCount");
     var n = 5;
-    close.disabled = true;
+    /* ad-overlay-click-fix-v1: same fix as Big Dance — the placeholder must
+       never trap the page. Close is enabled immediately (it used to stay
+       disabled for the 5s countdown, so while the overlay was up every
+       click on the page landed on it and the team rows looked unclickable),
+       and a tap on the dimmed backdrop dismisses it too. The countdown
+       display still runs. Frequency is unchanged: the gate still fires
+       only from the second open, at most once an hour. */
+    close.disabled = false;
     count.textContent = n;
     modal.classList.add("open");
     var timer = setInterval(function(){
       n -= 1;
-      if(n <= 0){ clearInterval(timer); count.textContent = ""; close.disabled = false; }
+      if(n <= 0){ clearInterval(timer); count.textContent = ""; }
       else count.textContent = n;
     }, 1000);
-    close.onclick = function(){ modal.classList.remove("open"); };
+    close.onclick = function(){ clearInterval(timer); modal.classList.remove("open"); };
+    modal.onclick = function(e){ if(e.target === modal){ clearInterval(timer); modal.classList.remove("open"); } };
   }
 }
 (function init(){

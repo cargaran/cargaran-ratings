@@ -7,6 +7,11 @@
 //   (~/workspace/college-football-app/house-ratings-poc/ratings-YYYY-poc.csv,
 //   or the full-composite CSV after the Dec 2, 2026 refresh) — fields:
 //   rank, team, conf, confShort, w, l, rating. Update meta.ratingsAsOf.
+//   Each team also carries espnId (its ESPN football team id, joined by
+//   exact team name from the postseason app's data) — the ratings table
+//   hotlinks its logo from teamlogos/ncaa/500/<espnId>.png. Keep the
+//   field when regenerating; a team without a verified id gets no logo
+//   (initials fallback), never a guessed id.
 // Poll ranks: each team also carries cfpRank, apRank, coachesRank (the
 //   team's rank in that poll's top 25, or null when unranked — the page
 //   renders null as "—"). Sources for this snapshot:
@@ -14,9 +19,10 @@
 //     Tue Nov 24, 2026 (fourth release). On file:
 //     ~/workspace/college-football-app/research/cfp-picture.md (sources
 //     there: NCAA.com, USA Today). Next releases: Dec 1 and final Dec 6.
-//   - apRank: AP Top 25, Week 14, released Nov 29, 2026. On file:
-//     ~/workspace/college-football-app/ap-top25-week14-2026.md (FOX CFB
-//     graphic of the AP poll).
+//   - apRank: AP Top 25, Week 15, released Nov 29, 2026. On file:
+//     ~/workspace/college-football-app/ap-top25-week15-2026.md
+//     (verified full published AP listing, cross-checked across
+//     multiple outlets; identical 1-25 to the Week 14 file).
 //   - coachesRank: US LBM Coaches Poll (USA Today), released Nov 29, 2026.
 //     https://soonerswire.usatoday.com/story/sports/college/sooners/football/2026/11/29/oklahoma-football-coaches-poll-missouri-georgia-texas/93009122007/
 //     (full table cross-checked against SI and 247Sports the same day).
@@ -59,7 +65,7 @@ window.CARGARAN_SNAPSHOT = {
   "predictionsLabel": "Championship week \u2014 games of Dec 4\u20135, 2026",
   "generated": "November 29, 2026",
   "cfpAsOf": "November 24, 2026",
-  "apAsOf": "Week 14, released November 29, 2026",
+  "apAsOf": "Week 15, released November 29, 2026",
   "coachesAsOf": "November 29, 2026"
  },
  "trackRecord": {
@@ -71,6 +77,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 1,
    "team": "Georgia Bulldogs",
+   "espnId": "61",
    "conf": "Southeastern Conference",
    "confShort": "SEC",
    "w": 11,
@@ -85,6 +92,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 2,
    "team": "Notre Dame Fighting Irish",
+   "espnId": "87",
    "conf": "FBS Independents",
    "confShort": "Independent",
    "w": 11,
@@ -99,6 +107,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 3,
    "team": "Miami Hurricanes",
+   "espnId": "2390",
    "conf": "Atlantic Coast Conference",
    "confShort": "ACC",
    "w": 11,
@@ -113,6 +122,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 4,
    "team": "Utah Utes",
+   "espnId": "254",
    "conf": "Big 12 Conference",
    "confShort": "Big 12",
    "w": 12,
@@ -127,6 +137,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 5,
    "team": "Wake Forest Demon Deacons",
+   "espnId": "154",
    "conf": "Atlantic Coast Conference",
    "confShort": "ACC",
    "w": 11,
@@ -141,6 +152,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 6,
    "team": "Tennessee Volunteers",
+   "espnId": "2633",
    "conf": "Southeastern Conference",
    "confShort": "SEC",
    "w": 10,
@@ -155,6 +167,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 7,
    "team": "Alabama Crimson Tide",
+   "espnId": "333",
    "conf": "Southeastern Conference",
    "confShort": "SEC",
    "w": 9,
@@ -169,6 +182,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 8,
    "team": "Texas Longhorns",
+   "espnId": "251",
    "conf": "Southeastern Conference",
    "confShort": "SEC",
    "w": 10,
@@ -183,6 +197,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 9,
    "team": "LSU Tigers",
+   "espnId": "99",
    "conf": "Southeastern Conference",
    "confShort": "SEC",
    "w": 7,
@@ -197,6 +212,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 10,
    "team": "Texas Tech Red Raiders",
+   "espnId": "2641",
    "conf": "Big 12 Conference",
    "confShort": "Big 12",
    "w": 11,
@@ -211,6 +227,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 11,
    "team": "Ohio State Buckeyes",
+   "espnId": "194",
    "conf": "Big Ten Conference",
    "confShort": "Big Ten",
    "w": 8,
@@ -225,6 +242,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 12,
    "team": "Iowa Hawkeyes",
+   "espnId": "2294",
    "conf": "Big Ten Conference",
    "confShort": "Big Ten",
    "w": 10,
@@ -239,6 +257,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 13,
    "team": "BYU Cougars",
+   "espnId": "252",
    "conf": "Big 12 Conference",
    "confShort": "Big 12",
    "w": 10,
@@ -253,6 +272,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 14,
    "team": "Indiana Hoosiers",
+   "espnId": "84",
    "conf": "Big Ten Conference",
    "confShort": "Big Ten",
    "w": 10,
@@ -267,6 +287,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 15,
    "team": "Liberty Flames",
+   "espnId": "2335",
    "conf": "Conference USA",
    "confShort": "CUSA",
    "w": 11,
@@ -281,6 +302,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 16,
    "team": "Louisville Cardinals",
+   "espnId": "97",
    "conf": "Atlantic Coast Conference",
    "confShort": "ACC",
    "w": 8,
@@ -295,6 +317,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 17,
    "team": "Arizona Wildcats",
+   "espnId": "12",
    "conf": "Big 12 Conference",
    "confShort": "Big 12",
    "w": 9,
@@ -309,6 +332,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 18,
    "team": "Oregon Ducks",
+   "espnId": "2483",
    "conf": "Big Ten Conference",
    "confShort": "Big Ten",
    "w": 8,
@@ -323,6 +347,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 19,
    "team": "Boise State Broncos",
+   "espnId": "68",
    "conf": "Pac-12 Conference",
    "confShort": "Pac-12",
    "w": 10,
@@ -337,6 +362,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 20,
    "team": "Ole Miss Rebels",
+   "espnId": "145",
    "conf": "Southeastern Conference",
    "confShort": "SEC",
    "w": 8,
@@ -351,6 +377,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 21,
    "team": "USC Trojans",
+   "espnId": "30",
    "conf": "Big Ten Conference",
    "confShort": "Big Ten",
    "w": 9,
@@ -365,6 +392,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 22,
    "team": "Houston Cougars",
+   "espnId": "248",
    "conf": "Big 12 Conference",
    "confShort": "Big 12",
    "w": 8,
@@ -379,6 +407,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 23,
    "team": "UCLA Bruins",
+   "espnId": "26",
    "conf": "Big Ten Conference",
    "confShort": "Big Ten",
    "w": 10,
@@ -393,6 +422,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 24,
    "team": "New Mexico Lobos",
+   "espnId": "167",
    "conf": "Mountain West Conference",
    "confShort": "Mountain West",
    "w": 10,
@@ -407,6 +437,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 25,
    "team": "Wisconsin Badgers",
+   "espnId": "275",
    "conf": "Big Ten Conference",
    "confShort": "Big Ten",
    "w": 8,
@@ -421,6 +452,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 26,
    "team": "Oklahoma State Cowboys",
+   "espnId": "197",
    "conf": "Big 12 Conference",
    "confShort": "Big 12",
    "w": 8,
@@ -435,6 +467,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 27,
    "team": "James Madison Dukes",
+   "espnId": "256",
    "conf": "Sun Belt Conference",
    "confShort": "Sun Belt",
    "w": 9,
@@ -449,6 +482,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 28,
    "team": "Nebraska Cornhuskers",
+   "espnId": "158",
    "conf": "Big Ten Conference",
    "confShort": "Big Ten",
    "w": 7,
@@ -463,6 +497,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 29,
    "team": "Baylor Bears",
+   "espnId": "239",
    "conf": "Big 12 Conference",
    "confShort": "Big 12",
    "w": 6,
@@ -477,6 +512,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 30,
    "team": "Georgia Southern Eagles",
+   "espnId": "290",
    "conf": "Sun Belt Conference",
    "confShort": "Sun Belt",
    "w": 8,
@@ -491,6 +527,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 31,
    "team": "Missouri Tigers",
+   "espnId": "142",
    "conf": "Southeastern Conference",
    "confShort": "SEC",
    "w": 7,
@@ -505,6 +542,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 32,
    "team": "Northwestern Wildcats",
+   "espnId": "77",
    "conf": "Big Ten Conference",
    "confShort": "Big Ten",
    "w": 7,
@@ -519,6 +557,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 33,
    "team": "Florida Gators",
+   "espnId": "57",
    "conf": "Southeastern Conference",
    "confShort": "SEC",
    "w": 8,
@@ -533,6 +572,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 34,
    "team": "Auburn Tigers",
+   "espnId": "2",
    "conf": "Southeastern Conference",
    "confShort": "SEC",
    "w": 8,
@@ -547,6 +587,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 35,
    "team": "Duke Blue Devils",
+   "espnId": "150",
    "conf": "Atlantic Coast Conference",
    "confShort": "ACC",
    "w": 7,
@@ -561,6 +602,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 36,
    "team": "Oklahoma Sooners",
+   "espnId": "201",
    "conf": "Southeastern Conference",
    "confShort": "SEC",
    "w": 8,
@@ -575,6 +617,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 37,
    "team": "North Dakota State Bison",
+   "espnId": "2449",
    "conf": "Mountain West Conference",
    "confShort": "Mountain West",
    "w": 10,
@@ -589,6 +632,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 38,
    "team": "Texas State Bobcats",
+   "espnId": "326",
    "conf": "Pac-12 Conference",
    "confShort": "Pac-12",
    "w": 7,
@@ -603,6 +647,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 39,
    "team": "North Carolina Tar Heels",
+   "espnId": "153",
    "conf": "Atlantic Coast Conference",
    "confShort": "ACC",
    "w": 6,
@@ -617,6 +662,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 40,
    "team": "Louisiana Tech Bulldogs",
+   "espnId": "2348",
    "conf": "Sun Belt Conference",
    "confShort": "Sun Belt",
    "w": 9,
@@ -631,6 +677,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 41,
    "team": "Kentucky Wildcats",
+   "espnId": "96",
    "conf": "Southeastern Conference",
    "confShort": "SEC",
    "w": 8,
@@ -645,6 +692,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 42,
    "team": "Washington Huskies",
+   "espnId": "264",
    "conf": "Big Ten Conference",
    "confShort": "Big Ten",
    "w": 8,
@@ -659,6 +707,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 43,
    "team": "Tulsa Golden Hurricane",
+   "espnId": "202",
    "conf": "American Conference",
    "confShort": "American",
    "w": 7,
@@ -673,6 +722,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 44,
    "team": "Penn State Nittany Lions",
+   "espnId": "213",
    "conf": "Big Ten Conference",
    "confShort": "Big Ten",
    "w": 7,
@@ -687,6 +737,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 45,
    "team": "Memphis Tigers",
+   "espnId": "235",
    "conf": "American Conference",
    "confShort": "American",
    "w": 8,
@@ -701,6 +752,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 46,
    "team": "North Texas Mean Green",
+   "espnId": "249",
    "conf": "American Conference",
    "confShort": "American",
    "w": 8,
@@ -715,6 +767,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 47,
    "team": "UTSA Roadrunners",
+   "espnId": "2636",
    "conf": "American Conference",
    "confShort": "American",
    "w": 10,
@@ -729,6 +782,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 48,
    "team": "Virginia Cavaliers",
+   "espnId": "258",
    "conf": "Atlantic Coast Conference",
    "confShort": "ACC",
    "w": 7,
@@ -743,6 +797,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 49,
    "team": "South Carolina Gamecocks",
+   "espnId": "2579",
    "conf": "Southeastern Conference",
    "confShort": "SEC",
    "w": 6,
@@ -757,6 +812,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 50,
    "team": "SMU Mustangs",
+   "espnId": "2567",
    "conf": "Atlantic Coast Conference",
    "confShort": "ACC",
    "w": 7,
@@ -771,6 +827,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 51,
    "team": "Oregon State Beavers",
+   "espnId": "204",
    "conf": "Pac-12 Conference",
    "confShort": "Pac-12",
    "w": 6,
@@ -785,6 +842,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 52,
    "team": "Louisiana Ragin' Cajuns",
+   "espnId": "309",
    "conf": "Sun Belt Conference",
    "confShort": "Sun Belt",
    "w": 9,
@@ -799,6 +857,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 53,
    "team": "Clemson Tigers",
+   "espnId": "228",
    "conf": "Atlantic Coast Conference",
    "confShort": "ACC",
    "w": 8,
@@ -813,6 +872,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 54,
    "team": "TCU Horned Frogs",
+   "espnId": "2628",
    "conf": "Big 12 Conference",
    "confShort": "Big 12",
    "w": 5,
@@ -827,6 +887,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 55,
    "team": "Toledo Rockets",
+   "espnId": "2649",
    "conf": "Mid-American Conference",
    "confShort": "MAC",
    "w": 10,
@@ -841,6 +902,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 56,
    "team": "Fresno State Bulldogs",
+   "espnId": "278",
    "conf": "Pac-12 Conference",
    "confShort": "Pac-12",
    "w": 6,
@@ -855,6 +917,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 57,
    "team": "Air Force Falcons",
+   "espnId": "2005",
    "conf": "Mountain West Conference",
    "confShort": "Mountain West",
    "w": 9,
@@ -869,6 +932,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 58,
    "team": "Kansas Jayhawks",
+   "espnId": "2305",
    "conf": "Big 12 Conference",
    "confShort": "Big 12",
    "w": 4,
@@ -883,6 +947,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 59,
    "team": "Florida Atlantic Owls",
+   "espnId": "2226",
    "conf": "American Conference",
    "confShort": "American",
    "w": 8,
@@ -897,6 +962,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 60,
    "team": "Jacksonville State Gamecocks",
+   "espnId": "55",
    "conf": "Conference USA",
    "confShort": "CUSA",
    "w": 9,
@@ -911,6 +977,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 61,
    "team": "Iowa State Cyclones",
+   "espnId": "66",
    "conf": "Big 12 Conference",
    "confShort": "Big 12",
    "w": 6,
@@ -925,6 +992,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 62,
    "team": "Western Michigan Broncos",
+   "espnId": "2711",
    "conf": "Mid-American Conference",
    "confShort": "MAC",
    "w": 8,
@@ -939,6 +1007,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 63,
    "team": "UConn Huskies",
+   "espnId": "41",
    "conf": "FBS Independents",
    "confShort": "Independent",
    "w": 7,
@@ -953,6 +1022,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 64,
    "team": "Illinois Fighting Illini",
+   "espnId": "356",
    "conf": "Big Ten Conference",
    "confShort": "Big Ten",
    "w": 6,
@@ -967,6 +1037,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 65,
    "team": "Army Black Knights",
+   "espnId": "349",
    "conf": "American Conference",
    "confShort": "American",
    "w": 6,
@@ -981,6 +1052,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 66,
    "team": "Texas A&M Aggies",
+   "espnId": "245",
    "conf": "Southeastern Conference",
    "confShort": "SEC",
    "w": 4,
@@ -995,6 +1067,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 67,
    "team": "UCF Knights",
+   "espnId": "2116",
    "conf": "Big 12 Conference",
    "confShort": "Big 12",
    "w": 6,
@@ -1009,6 +1082,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 68,
    "team": "Arizona State Sun Devils",
+   "espnId": "9",
    "conf": "Big 12 Conference",
    "confShort": "Big 12",
    "w": 6,
@@ -1023,6 +1097,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 69,
    "team": "UNLV Rebels",
+   "espnId": "2439",
    "conf": "Mountain West Conference",
    "confShort": "Mountain West",
    "w": 8,
@@ -1037,6 +1112,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 70,
    "team": "South Florida Bulls",
+   "espnId": "58",
    "conf": "American Conference",
    "confShort": "American",
    "w": 7,
@@ -1051,6 +1127,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 71,
    "team": "Cincinnati Bearcats",
+   "espnId": "2132",
    "conf": "Big 12 Conference",
    "confShort": "Big 12",
    "w": 6,
@@ -1065,6 +1142,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 72,
    "team": "Miami (OH) RedHawks",
+   "espnId": "193",
    "conf": "Mid-American Conference",
    "confShort": "MAC",
    "w": 8,
@@ -1079,6 +1157,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 73,
    "team": "Buffalo Bulls",
+   "espnId": "2084",
    "conf": "Mid-American Conference",
    "confShort": "MAC",
    "w": 9,
@@ -1093,6 +1172,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 74,
    "team": "Arkansas Razorbacks",
+   "espnId": "8",
    "conf": "Southeastern Conference",
    "confShort": "SEC",
    "w": 4,
@@ -1107,6 +1187,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 75,
    "team": "Florida State Seminoles",
+   "espnId": "52",
    "conf": "Atlantic Coast Conference",
    "confShort": "ACC",
    "w": 5,
@@ -1121,6 +1202,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 76,
    "team": "Pittsburgh Panthers",
+   "espnId": "221",
    "conf": "Atlantic Coast Conference",
    "confShort": "ACC",
    "w": 6,
@@ -1135,6 +1217,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 77,
    "team": "Navy Midshipmen",
+   "espnId": "2426",
    "conf": "American Conference",
    "confShort": "American",
    "w": 5,
@@ -1149,6 +1232,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 78,
    "team": "West Virginia Mountaineers",
+   "espnId": "277",
    "conf": "Big 12 Conference",
    "confShort": "Big 12",
    "w": 5,
@@ -1163,6 +1247,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 79,
    "team": "Colorado Buffaloes",
+   "espnId": "38",
    "conf": "Big 12 Conference",
    "confShort": "Big 12",
    "w": 5,
@@ -1177,6 +1262,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 80,
    "team": "Michigan Wolverines",
+   "espnId": "130",
    "conf": "Big Ten Conference",
    "confShort": "Big Ten",
    "w": 6,
@@ -1191,6 +1277,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 81,
    "team": "Georgia State Panthers",
+   "espnId": "2247",
    "conf": "Sun Belt Conference",
    "confShort": "Sun Belt",
    "w": 5,
@@ -1205,6 +1292,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 82,
    "team": "Mississippi State Bulldogs",
+   "espnId": "344",
    "conf": "Southeastern Conference",
    "confShort": "SEC",
    "w": 5,
@@ -1219,6 +1307,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 83,
    "team": "Virginia Tech Hokies",
+   "espnId": "259",
    "conf": "Atlantic Coast Conference",
    "confShort": "ACC",
    "w": 6,
@@ -1233,6 +1322,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 84,
    "team": "Ohio Bobcats",
+   "espnId": "195",
    "conf": "Mid-American Conference",
    "confShort": "MAC",
    "w": 8,
@@ -1247,6 +1337,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 85,
    "team": "Stanford Cardinal",
+   "espnId": "24",
    "conf": "Atlantic Coast Conference",
    "confShort": "ACC",
    "w": 7,
@@ -1261,6 +1352,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 86,
    "team": "Delaware Blue Hens",
+   "espnId": "48",
    "conf": "Conference USA",
    "confShort": "CUSA",
    "w": 6,
@@ -1275,6 +1367,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 87,
    "team": "South Alabama Jaguars",
+   "espnId": "6",
    "conf": "Sun Belt Conference",
    "confShort": "Sun Belt",
    "w": 7,
@@ -1289,6 +1382,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 88,
    "team": "Kennesaw State Owls",
+   "espnId": "338",
    "conf": "Conference USA",
    "confShort": "CUSA",
    "w": 6,
@@ -1303,6 +1397,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 89,
    "team": "Syracuse Orange",
+   "espnId": "183",
    "conf": "Atlantic Coast Conference",
    "confShort": "ACC",
    "w": 5,
@@ -1317,6 +1412,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 90,
    "team": "NC State Wolfpack",
+   "espnId": "152",
    "conf": "Atlantic Coast Conference",
    "confShort": "ACC",
    "w": 5,
@@ -1331,6 +1427,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 91,
    "team": "Michigan State Spartans",
+   "espnId": "127",
    "conf": "Big Ten Conference",
    "confShort": "Big Ten",
    "w": 4,
@@ -1345,6 +1442,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 92,
    "team": "Minnesota Golden Gophers",
+   "espnId": "135",
    "conf": "Big Ten Conference",
    "confShort": "Big Ten",
    "w": 6,
@@ -1359,6 +1457,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 93,
    "team": "Utah State Aggies",
+   "espnId": "328",
    "conf": "Pac-12 Conference",
    "confShort": "Pac-12",
    "w": 4,
@@ -1373,6 +1472,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 94,
    "team": "Wyoming Cowboys",
+   "espnId": "2751",
    "conf": "Mountain West Conference",
    "confShort": "Mountain West",
    "w": 7,
@@ -1387,6 +1487,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 95,
    "team": "Maryland Terrapins",
+   "espnId": "120",
    "conf": "Big Ten Conference",
    "confShort": "Big Ten",
    "w": 4,
@@ -1401,6 +1502,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 96,
    "team": "Kansas State Wildcats",
+   "espnId": "2306",
    "conf": "Big 12 Conference",
    "confShort": "Big 12",
    "w": 4,
@@ -1415,6 +1517,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 97,
    "team": "San Diego State Aztecs",
+   "espnId": "21",
    "conf": "Pac-12 Conference",
    "confShort": "Pac-12",
    "w": 6,
@@ -1429,6 +1532,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 98,
    "team": "UAB Blazers",
+   "espnId": "5",
    "conf": "American Conference",
    "confShort": "American",
    "w": 6,
@@ -1443,6 +1547,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 99,
    "team": "Central Michigan Chippewas",
+   "espnId": "2117",
    "conf": "Mid-American Conference",
    "confShort": "MAC",
    "w": 6,
@@ -1457,6 +1562,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 100,
    "team": "Vanderbilt Commodores",
+   "espnId": "238",
    "conf": "Southeastern Conference",
    "confShort": "SEC",
    "w": 4,
@@ -1471,6 +1577,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 101,
    "team": "Purdue Boilermakers",
+   "espnId": "2509",
    "conf": "Big Ten Conference",
    "confShort": "Big Ten",
    "w": 3,
@@ -1485,6 +1592,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 102,
    "team": "Florida International Panthers",
+   "espnId": "2229",
    "conf": "Conference USA",
    "confShort": "CUSA",
    "w": 5,
@@ -1499,6 +1607,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 103,
    "team": "Middle Tennessee Blue Raiders",
+   "espnId": "2393",
    "conf": "Conference USA",
    "confShort": "CUSA",
    "w": 7,
@@ -1513,6 +1622,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 104,
    "team": "Nevada Wolf Pack",
+   "espnId": "2440",
    "conf": "Mountain West Conference",
    "confShort": "Mountain West",
    "w": 5,
@@ -1527,6 +1637,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 105,
    "team": "East Carolina Pirates",
+   "espnId": "151",
    "conf": "American Conference",
    "confShort": "American",
    "w": 7,
@@ -1541,6 +1652,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 106,
    "team": "Boston College Eagles",
+   "espnId": "103",
    "conf": "Atlantic Coast Conference",
    "confShort": "ACC",
    "w": 5,
@@ -1555,6 +1667,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 107,
    "team": "Tulane Green Wave",
+   "espnId": "2655",
    "conf": "American Conference",
    "confShort": "American",
    "w": 6,
@@ -1569,6 +1682,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 108,
    "team": "App State Mountaineers",
+   "espnId": "2026",
    "conf": "Sun Belt Conference",
    "confShort": "Sun Belt",
    "w": 7,
@@ -1583,6 +1697,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 109,
    "team": "Massachusetts Minutemen",
+   "espnId": "113",
    "conf": "Mid-American Conference",
    "confShort": "MAC",
    "w": 6,
@@ -1597,6 +1712,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 110,
    "team": "Coastal Carolina Chanticleers",
+   "espnId": "324",
    "conf": "Sun Belt Conference",
    "confShort": "Sun Belt",
    "w": 4,
@@ -1611,6 +1727,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 111,
    "team": "Arkansas State Red Wolves",
+   "espnId": "2032",
    "conf": "Sun Belt Conference",
    "confShort": "Sun Belt",
    "w": 5,
@@ -1625,6 +1742,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 112,
    "team": "San Jos\u00e9 State Spartans",
+   "espnId": "23",
    "conf": "Mountain West Conference",
    "confShort": "Mountain West",
    "w": 5,
@@ -1639,6 +1757,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 113,
    "team": "Marshall Thundering Herd",
+   "espnId": "276",
    "conf": "Sun Belt Conference",
    "confShort": "Sun Belt",
    "w": 7,
@@ -1653,6 +1772,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 114,
    "team": "Georgia Tech Yellow Jackets",
+   "espnId": "59",
    "conf": "Atlantic Coast Conference",
    "confShort": "ACC",
    "w": 3,
@@ -1667,6 +1787,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 115,
    "team": "Washington State Cougars",
+   "espnId": "265",
    "conf": "Pac-12 Conference",
    "confShort": "Pac-12",
    "w": 3,
@@ -1681,6 +1802,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 116,
    "team": "Western Kentucky Hilltoppers",
+   "espnId": "98",
    "conf": "Conference USA",
    "confShort": "CUSA",
    "w": 4,
@@ -1695,6 +1817,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 117,
    "team": "Temple Owls",
+   "espnId": "218",
    "conf": "American Conference",
    "confShort": "American",
    "w": 3,
@@ -1709,6 +1832,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 118,
    "team": "Rutgers Scarlet Knights",
+   "espnId": "164",
    "conf": "Big Ten Conference",
    "confShort": "Big Ten",
    "w": 3,
@@ -1723,6 +1847,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 119,
    "team": "California Golden Bears",
+   "espnId": "25",
    "conf": "Atlantic Coast Conference",
    "confShort": "ACC",
    "w": 4,
@@ -1737,6 +1862,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 120,
    "team": "Hawai'i Rainbow Warriors",
+   "espnId": "62",
    "conf": "Mountain West Conference",
    "confShort": "Mountain West",
    "w": 3,
@@ -1751,6 +1877,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 121,
    "team": "Missouri State Bears",
+   "espnId": "2623",
    "conf": "Conference USA",
    "confShort": "CUSA",
    "w": 4,
@@ -1765,6 +1892,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 122,
    "team": "Rice Owls",
+   "espnId": "242",
    "conf": "American Conference",
    "confShort": "American",
    "w": 2,
@@ -1779,6 +1907,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 123,
    "team": "Eastern Michigan Eagles",
+   "espnId": "2199",
    "conf": "Mid-American Conference",
    "confShort": "MAC",
    "w": 5,
@@ -1793,6 +1922,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 124,
    "team": "Southern Miss Golden Eagles",
+   "espnId": "2572",
    "conf": "Sun Belt Conference",
    "confShort": "Sun Belt",
    "w": 4,
@@ -1807,6 +1937,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 125,
    "team": "Troy Trojans",
+   "espnId": "2653",
    "conf": "Sun Belt Conference",
    "confShort": "Sun Belt",
    "w": 4,
@@ -1821,6 +1952,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 126,
    "team": "Bowling Green Falcons",
+   "espnId": "189",
    "conf": "Mid-American Conference",
    "confShort": "MAC",
    "w": 3,
@@ -1835,6 +1967,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 127,
    "team": "Colorado State Rams",
+   "espnId": "36",
    "conf": "Pac-12 Conference",
    "confShort": "Pac-12",
    "w": 3,
@@ -1849,6 +1982,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 128,
    "team": "Ball State Cardinals",
+   "espnId": "2050",
    "conf": "Mid-American Conference",
    "confShort": "MAC",
    "w": 3,
@@ -1863,6 +1997,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 129,
    "team": "Old Dominion Monarchs",
+   "espnId": "295",
    "conf": "Sun Belt Conference",
    "confShort": "Sun Belt",
    "w": 3,
@@ -1877,6 +2012,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 130,
    "team": "New Mexico State Aggies",
+   "espnId": "166",
    "conf": "Conference USA",
    "confShort": "CUSA",
    "w": 3,
@@ -1891,6 +2027,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 131,
    "team": "Kent State Golden Flashes",
+   "espnId": "2309",
    "conf": "Mid-American Conference",
    "confShort": "MAC",
    "w": 3,
@@ -1905,6 +2042,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 132,
    "team": "Charlotte 49ers",
+   "espnId": "2429",
    "conf": "American Conference",
    "confShort": "American",
    "w": 1,
@@ -1919,6 +2057,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 133,
    "team": "Sam Houston Bearkats",
+   "espnId": "2534",
    "conf": "Conference USA",
    "confShort": "CUSA",
    "w": 1,
@@ -1933,6 +2072,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 134,
    "team": "Akron Zips",
+   "espnId": "2006",
    "conf": "Mid-American Conference",
    "confShort": "MAC",
    "w": 2,
@@ -1947,6 +2087,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 135,
    "team": "UL Monroe Warhawks",
+   "espnId": "2433",
    "conf": "Sun Belt Conference",
    "confShort": "Sun Belt",
    "w": 2,
@@ -1961,6 +2102,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 136,
    "team": "Northern Illinois Huskies",
+   "espnId": "2459",
    "conf": "Mountain West Conference",
    "confShort": "Mountain West",
    "w": 1,
@@ -1975,6 +2117,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 137,
    "team": "Sacramento State Hornets",
+   "espnId": "16",
    "conf": "Mid-American Conference",
    "confShort": "MAC",
    "w": 2,
@@ -1989,6 +2132,7 @@ window.CARGARAN_SNAPSHOT = {
   {
    "rank": 138,
    "team": "UTEP Miners",
+   "espnId": "2638",
    "conf": "Mountain West Conference",
    "confShort": "Mountain West",
    "w": 1,
