@@ -74,6 +74,11 @@
   td.rk,th.rk{width:44px;color:var(--dim);font-family:"Oswald",sans-serif;font-weight:600}
   td.rt,th.rt{text-align:right;font-variant-numeric:tabular-nums}
   td.rt{font-family:"Oswald",sans-serif;font-weight:600;font-size:16px}
+  td.pr{font-family:"Oswald",sans-serif;font-weight:600;font-variant-numeric:tabular-nums;width:52px;white-space:nowrap}
+  td.pr .unranked{color:var(--dim);font-weight:500}
+  td.cg{white-space:nowrap}
+  td.cg .cg-rk{font-family:"Oswald",sans-serif;font-weight:600;font-size:16px}
+  td.cg .cg-rt{color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums;margin-left:4px}
   td.tm{font-weight:600}
   td.cf{color:var(--dim);font-size:13px;white-space:nowrap}
   td.rec{font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -198,10 +203,24 @@ function teamMatches(t, q){
       || t.conf.toLowerCase().indexOf(q) !== -1
       || t.confShort.toLowerCase().indexOf(q) !== -1;
 }
+var POLL_KEYS = { cfpRank:1, apRank:1, coachesRank:1 };
+function eligibleTeams(){ return SNAP.teams.filter(function(t){ return t.eligible; }); }
 function visibleTeams(){
-  var rows = SNAP.teams.filter(function(t){ return teamMatches(t, state.q); });
+  /* The table shows only teams that can still reach the postseason
+     (data.js `eligible`); search covers that same shown table. A team's
+     Cargaran rank stays its true rank among all 138. */
+  var rows = eligibleTeams().filter(function(t){ return teamMatches(t, state.q); });
   var k = state.sortKey, d = state.sortDir;
   rows.sort(function(x, y){
+    /* Poll columns: ranked teams sort numerically; unranked (null) always
+       sort last, in both directions. */
+    if(POLL_KEYS[k]){
+      var xv = x[k], yv = y[k];
+      if(xv == null && yv == null) return x.rank - y.rank;
+      if(xv == null) return 1;
+      if(yv == null) return -1;
+      return (xv - yv) * d;
+    }
     var r;
     if(k === "team") r = x.team < y.team ? -1 : (x.team > y.team ? 1 : 0);
     else if(k === "conf") r = x.confShort < y.confShort ? -1 : (x.confShort > y.confShort ? 1 : (x.confShort === y.confShort ? x.rank - y.rank : 0));
@@ -212,28 +231,35 @@ function visibleTeams(){
   return rows;
 }
 function arrow(key){ return state.sortKey === key ? ' <span class="arrow">'+(state.sortDir === 1 ? "▲" : "▼")+'</span>' : ""; }
+function pollCell(v){
+  return '<td class="pr">' + (v == null ? '<span class="unranked">&mdash;</span>' : v) + '</td>';
+}
 function ratingsHtml(){
   var rows = visibleTeams();
   var body = rows.map(function(t){
     return '<tr data-team="'+esc(t.team)+'"'+(t.rank === 25 && !state.q ? ' class="cut"' : '')+'>'
-      + '<td class="rk">'+t.rank+'</td>'
+      + pollCell(t.cfpRank)
       + '<td class="tm">'+esc(t.team)+'</td>'
-      + '<td class="cf" title="'+esc(t.conf)+'">'+esc(t.confShort)+'</td>'
+      + pollCell(t.apRank)
+      + pollCell(t.coachesRank)
+      + '<td class="cg"><span class="cg-rk">'+t.rank+'</span><span class="cg-rt">'+fmtRating(t.rating)+'</span></td>'
       + '<td class="rec">'+t.w+'-'+t.l+'</td>'
-      + '<td class="rt">'+fmtRating(t.rating)+'</td></tr>';
+      + '<td class="cf" title="'+esc(t.conf)+'">'+esc(t.confShort)+'</td></tr>';
   }).join("");
-  if(!rows.length) body = '<tr><td colspan="5" class="dim" style="padding:14px 10px">No teams match that search.</td></tr>';
+  if(!rows.length) body = '<tr><td colspan="7" class="dim" style="padding:14px 10px">No teams match that search.</td></tr>';
   return '<div class="controls">'
     + '<input type="search" id="searchInput" placeholder="Search teams or conferences…" value="'+esc(state.q)+'" aria-label="Search teams">'
     + '<div class="search-actions"><button class="btn primary" id="searchBtn" type="button">Search</button>'
     + '<button class="btn" id="clearBtn" type="button" style="display:'+(state.q ? "inline-flex" : "none")+'">Clear</button>'
-    + '<span class="small dim" style="align-self:center">'+rows.length+' of '+SNAP.teams.length+' teams</span></div></div>'
+    + '<span class="small dim" style="align-self:center">'+rows.length+' of '+eligibleTeams().length+' teams</span></div></div>'
     + '<div style="overflow-x:auto"><table class="ratings"><thead><tr>'
-    + '<th class="rk sortable" data-sort="rank">Rk'+arrow("rank")+'</th>'
+    + '<th class="sortable" data-sort="cfpRank">CFP'+arrow("cfpRank")+'</th>'
     + '<th class="sortable" data-sort="team">Team'+arrow("team")+'</th>'
-    + '<th class="sortable" data-sort="conf">Conf'+arrow("conf")+'</th>'
+    + '<th class="sortable" data-sort="apRank">AP'+arrow("apRank")+'</th>'
+    + '<th class="sortable" data-sort="coachesRank">Coaches'+arrow("coachesRank")+'</th>'
+    + '<th class="sortable" data-sort="rank">Cargaran'+arrow("rank")+'</th>'
     + '<th>Record</th>'
-    + '<th class="rt sortable" data-sort="rating" style="text-align:right">Cargaran Rating'+arrow("rating")+'</th>'
+    + '<th class="sortable" data-sort="conf">Conference'+arrow("conf")+'</th>'
     + '</tr></thead><tbody>'+body+'</tbody></table></div>';
 }
 
@@ -254,7 +280,7 @@ function render(){
     + signupHtml()
 
     + '<section><h2 class="sec">The Ratings</h2>'
-    + '<p class="dim small" style="margin:6px 0 0">All 138 FBS teams. Tap a column heading to sort; search takes you straight to a team.</p>'
+    + '<p class="dim small" style="margin:6px 0 0">Every FBS team that can still reach a bowl game or the Playoff — '+eligibleTeams().length+' of the 138 — with the latest polls beside our ranking: CFP committee rankings of '+esc(meta.cfpAsOf || "")+'; AP and Coaches polls of '+esc(meta.coachesAsOf || "")+'. A dash means unranked in that poll, and our ranking is always a team&rsquo;s true rank among all 138. Tap a column heading to sort; search takes you straight to a team.</p>'
     + '<div id="ratingsWrap">'+ratingsHtml()+'</div></section>'
 
     + '<section><h2 class="sec">How It Works</h2>'

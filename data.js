@@ -7,6 +7,23 @@
 //   (~/workspace/college-football-app/house-ratings-poc/ratings-YYYY-poc.csv,
 //   or the full-composite CSV after the Dec 2, 2026 refresh) — fields:
 //   rank, team, conf, confShort, w, l, rating. Update meta.ratingsAsOf.
+// Poll ranks: each team also carries cfpRank, apRank, coachesRank (the
+//   team's rank in that poll's top 25, or null when unranked — the page
+//   renders null as "—"). Sources for this snapshot:
+//   - cfpRank: College Football Playoff committee rankings, released
+//     Tue Nov 24, 2026 (fourth release). On file:
+//     ~/workspace/college-football-app/research/cfp-picture.md (sources
+//     there: NCAA.com, USA Today). Next releases: Dec 1 and final Dec 6.
+//   - apRank: AP Top 25, Week 14, released Nov 29, 2026. On file:
+//     ~/workspace/college-football-app/ap-top25-week14-2026.md (FOX CFB
+//     graphic of the AP poll).
+//   - coachesRank: US LBM Coaches Poll (USA Today), released Nov 29, 2026.
+//     https://soonerswire.usatoday.com/story/sports/college/sooners/football/2026/11/29/oklahoma-football-coaches-poll-missouri-georgia-texas/93009122007/
+//     (full table cross-checked against SI and 247Sports the same day).
+//   Cadence: AP + Coaches refresh weekly (Sundays); CFP refreshes on
+//   committee release days only. Dates live in meta.cfpAsOf / meta.apAsOf /
+//   meta.coachesAsOf. Never fill a poll rank from memory — verify the full
+//   top 25 from a real source first (see README.md).
 // Predictions: regenerate the `predictions` array from the newest
 //   prediction-engine output (predictions-YYYY-<week>.json) — public fields
 //   only: conf, date, site, and per team name/record/rank/score/winProb/yds.
@@ -19,11 +36,31 @@
 //   nothing. Reset wins/losses to 0 at each new season.
 // See README.md in this folder for the full update flow.
 // ============================================================================
+// Eligibility: every team carries `eligible` (the table renders eligible
+//   teams only) and `postseason` (null until Dec 6 — see README).
+//   Eligibility rule (Danny, Nov 29, 2026): a team is eligible if it can go
+//   to a bowl game or the CFP = bowl-eligible by record (6+ wins), PLUS —
+//   only if the postseason slots exceed the 6-win count — the top 5-win
+//   teams by APR order needed to fill the slots. 2026 arithmetic (slate
+//   from ~/workspace/college-football-app/research/bowl-tie-ins.md §5,
+//   NCAA.com schedule): 36 non-playoff bowls x 2 = 72 bowl slots + 12 CFP
+//   berths = 84 postseason places. 6+ win teams: 89. 84 < 89, so NO 5-win
+//   fill-ins are added and `eligible` = (w >= 6) for all 138 teams: 89
+//   eligible, 49 not. (The 6 NY6 bowls are the CFP quarterfinal/semifinal
+//   sites — counting 42 bowls x 2 + 12 would double-count the CFP field.)
+//   Note: the 5-7 APR ranking itself was abolished for 2026 (Proposal
+//   2026-30, same research file §1) — if a future season ever triggers
+//   fill-ins, re-check the ordering rule then in force before applying it.
+//   A team's `rank` is always its true rank among all 138 FBS teams; the
+//   eligibility filter never renumbers it.
 window.CARGARAN_SNAPSHOT = {
  "meta": {
   "ratingsAsOf": "November 28, 2026",
   "predictionsLabel": "Championship week \u2014 games of Dec 4\u20135, 2026",
-  "generated": "November 29, 2026"
+  "generated": "November 29, 2026",
+  "cfpAsOf": "November 24, 2026",
+  "apAsOf": "Week 14, released November 29, 2026",
+  "coachesAsOf": "November 29, 2026"
  },
  "trackRecord": {
   "season": "2026",
@@ -38,7 +75,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "SEC",
    "w": 11,
    "l": 1,
-   "rating": 14.61
+   "rating": 14.61,
+   "cfpRank": 1,
+   "apRank": 1,
+   "coachesRank": 1,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 2,
@@ -47,7 +89,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Independent",
    "w": 11,
    "l": 1,
-   "rating": 13.38
+   "rating": 13.38,
+   "cfpRank": 4,
+   "apRank": 3,
+   "coachesRank": 3,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 3,
@@ -56,7 +103,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "ACC",
    "w": 11,
    "l": 1,
-   "rating": 11.85
+   "rating": 11.85,
+   "cfpRank": 7,
+   "apRank": 4,
+   "coachesRank": 4,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 4,
@@ -65,7 +117,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big 12",
    "w": 12,
    "l": 0,
-   "rating": 11.74
+   "rating": 11.74,
+   "cfpRank": 2,
+   "apRank": 2,
+   "coachesRank": 2,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 5,
@@ -74,7 +131,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "ACC",
    "w": 11,
    "l": 1,
-   "rating": 11.37
+   "rating": 11.37,
+   "cfpRank": 8,
+   "apRank": 7,
+   "coachesRank": 7,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 6,
@@ -83,7 +145,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "SEC",
    "w": 10,
    "l": 2,
-   "rating": 10.93
+   "rating": 10.93,
+   "cfpRank": 5,
+   "apRank": 6,
+   "coachesRank": 6,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 7,
@@ -92,7 +159,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "SEC",
    "w": 9,
    "l": 3,
-   "rating": 10.73
+   "rating": 10.73,
+   "cfpRank": 6,
+   "apRank": 13,
+   "coachesRank": 13,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 8,
@@ -101,7 +173,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "SEC",
    "w": 10,
    "l": 2,
-   "rating": 10.5
+   "rating": 10.5,
+   "cfpRank": 3,
+   "apRank": 5,
+   "coachesRank": 5,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 9,
@@ -110,7 +187,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "SEC",
    "w": 7,
    "l": 5,
-   "rating": 9.22
+   "rating": 9.22,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 10,
@@ -119,7 +201,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big 12",
    "w": 11,
    "l": 1,
-   "rating": 9.21
+   "rating": 9.21,
+   "cfpRank": 11,
+   "apRank": 8,
+   "coachesRank": 8,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 11,
@@ -128,7 +215,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big Ten",
    "w": 8,
    "l": 4,
-   "rating": 8.72
+   "rating": 8.72,
+   "cfpRank": 21,
+   "apRank": 20,
+   "coachesRank": 20,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 12,
@@ -137,7 +229,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big Ten",
    "w": 10,
    "l": 2,
-   "rating": 8.5
+   "rating": 8.5,
+   "cfpRank": 13,
+   "apRank": 11,
+   "coachesRank": 11,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 13,
@@ -146,7 +243,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big 12",
    "w": 10,
    "l": 2,
-   "rating": 8.2
+   "rating": 8.2,
+   "cfpRank": 10,
+   "apRank": 9,
+   "coachesRank": 10,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 14,
@@ -155,7 +257,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big Ten",
    "w": 10,
    "l": 2,
-   "rating": 8.05
+   "rating": 8.05,
+   "cfpRank": 14,
+   "apRank": 10,
+   "coachesRank": 9,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 15,
@@ -164,7 +271,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "CUSA",
    "w": 11,
    "l": 1,
-   "rating": 7.63
+   "rating": 7.63,
+   "cfpRank": null,
+   "apRank": 22,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 16,
@@ -173,7 +285,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "ACC",
    "w": 8,
    "l": 4,
-   "rating": 7.48
+   "rating": 7.48,
+   "cfpRank": 19,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 17,
@@ -182,7 +299,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big 12",
    "w": 9,
    "l": 3,
-   "rating": 7.19
+   "rating": 7.19,
+   "cfpRank": 16,
+   "apRank": 14,
+   "coachesRank": 15,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 18,
@@ -191,7 +313,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big Ten",
    "w": 8,
    "l": 4,
-   "rating": 7.11
+   "rating": 7.11,
+   "cfpRank": 12,
+   "apRank": 21,
+   "coachesRank": 21,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 19,
@@ -200,7 +327,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Pac-12",
    "w": 10,
    "l": 2,
-   "rating": 7.11
+   "rating": 7.11,
+   "cfpRank": null,
+   "apRank": 23,
+   "coachesRank": 23,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 20,
@@ -209,7 +341,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "SEC",
    "w": 8,
    "l": 4,
-   "rating": 6.88
+   "rating": 6.88,
+   "cfpRank": 22,
+   "apRank": 24,
+   "coachesRank": 17,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 21,
@@ -218,7 +355,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big Ten",
    "w": 9,
    "l": 3,
-   "rating": 6.55
+   "rating": 6.55,
+   "cfpRank": 15,
+   "apRank": 12,
+   "coachesRank": 12,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 22,
@@ -227,7 +369,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big 12",
    "w": 8,
    "l": 3,
-   "rating": 6.46
+   "rating": 6.46,
+   "cfpRank": 18,
+   "apRank": 16,
+   "coachesRank": 16,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 23,
@@ -236,7 +383,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big Ten",
    "w": 10,
    "l": 2,
-   "rating": 6.39
+   "rating": 6.39,
+   "cfpRank": 9,
+   "apRank": 15,
+   "coachesRank": 14,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 24,
@@ -245,7 +397,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Mountain West",
    "w": 10,
    "l": 2,
-   "rating": 5.95
+   "rating": 5.95,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 25,
@@ -254,7 +411,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big Ten",
    "w": 8,
    "l": 4,
-   "rating": 5.69
+   "rating": 5.69,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 26,
@@ -263,7 +425,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big 12",
    "w": 8,
    "l": 4,
-   "rating": 5.41
+   "rating": 5.41,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 27,
@@ -272,7 +439,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Sun Belt",
    "w": 9,
    "l": 3,
-   "rating": 5.38
+   "rating": 5.38,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 28,
@@ -281,7 +453,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big Ten",
    "w": 7,
    "l": 5,
-   "rating": 5.18
+   "rating": 5.18,
+   "cfpRank": 25,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 29,
@@ -290,7 +467,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big 12",
    "w": 6,
    "l": 5,
-   "rating": 5.13
+   "rating": 5.13,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 30,
@@ -299,7 +481,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Sun Belt",
    "w": 8,
    "l": 4,
-   "rating": 4.75
+   "rating": 4.75,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 31,
@@ -308,7 +495,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "SEC",
    "w": 7,
    "l": 5,
-   "rating": 4.75
+   "rating": 4.75,
+   "cfpRank": 23,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 32,
@@ -317,7 +509,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big Ten",
    "w": 7,
    "l": 5,
-   "rating": 4.71
+   "rating": 4.71,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 33,
@@ -326,7 +523,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "SEC",
    "w": 8,
    "l": 4,
-   "rating": 4.61
+   "rating": 4.61,
+   "cfpRank": 20,
+   "apRank": 18,
+   "coachesRank": 19,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 34,
@@ -335,7 +537,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "SEC",
    "w": 8,
    "l": 4,
-   "rating": 4.45
+   "rating": 4.45,
+   "cfpRank": null,
+   "apRank": 25,
+   "coachesRank": 25,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 35,
@@ -344,7 +551,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "ACC",
    "w": 7,
    "l": 5,
-   "rating": 4.36
+   "rating": 4.36,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 36,
@@ -353,7 +565,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "SEC",
    "w": 8,
    "l": 4,
-   "rating": 4.22
+   "rating": 4.22,
+   "cfpRank": 17,
+   "apRank": 17,
+   "coachesRank": 18,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 37,
@@ -362,7 +579,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Mountain West",
    "w": 10,
    "l": 2,
-   "rating": 4.16
+   "rating": 4.16,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 38,
@@ -371,7 +593,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Pac-12",
    "w": 7,
    "l": 4,
-   "rating": 3.78
+   "rating": 3.78,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 39,
@@ -380,7 +607,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "ACC",
    "w": 6,
    "l": 6,
-   "rating": 3.53
+   "rating": 3.53,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 40,
@@ -389,7 +621,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Sun Belt",
    "w": 9,
    "l": 3,
-   "rating": 3.38
+   "rating": 3.38,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 41,
@@ -398,7 +635,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "SEC",
    "w": 8,
    "l": 4,
-   "rating": 3.21
+   "rating": 3.21,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": 24,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 42,
@@ -407,7 +649,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big Ten",
    "w": 8,
    "l": 4,
-   "rating": 3.16
+   "rating": 3.16,
+   "cfpRank": 24,
+   "apRank": 19,
+   "coachesRank": 22,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 43,
@@ -416,7 +663,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "American",
    "w": 7,
    "l": 5,
-   "rating": 2.94
+   "rating": 2.94,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 44,
@@ -425,7 +677,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big Ten",
    "w": 7,
    "l": 5,
-   "rating": 2.86
+   "rating": 2.86,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 45,
@@ -434,7 +691,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "American",
    "w": 8,
    "l": 4,
-   "rating": 2.7
+   "rating": 2.7,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 46,
@@ -443,7 +705,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "American",
    "w": 8,
    "l": 4,
-   "rating": 2.66
+   "rating": 2.66,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 47,
@@ -452,7 +719,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "American",
    "w": 10,
    "l": 2,
-   "rating": 2.55
+   "rating": 2.55,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 48,
@@ -461,7 +733,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "ACC",
    "w": 7,
    "l": 5,
-   "rating": 2.02
+   "rating": 2.02,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 49,
@@ -470,7 +747,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "SEC",
    "w": 6,
    "l": 6,
-   "rating": 2.01
+   "rating": 2.01,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 50,
@@ -479,7 +761,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "ACC",
    "w": 7,
    "l": 5,
-   "rating": 1.95
+   "rating": 1.95,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 51,
@@ -488,7 +775,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Pac-12",
    "w": 6,
    "l": 5,
-   "rating": 1.93
+   "rating": 1.93,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 52,
@@ -497,7 +789,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Sun Belt",
    "w": 9,
    "l": 3,
-   "rating": 1.73
+   "rating": 1.73,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 53,
@@ -506,7 +803,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "ACC",
    "w": 8,
    "l": 4,
-   "rating": 1.53
+   "rating": 1.53,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 54,
@@ -515,7 +817,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big 12",
    "w": 5,
    "l": 7,
-   "rating": 1.38
+   "rating": 1.38,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 55,
@@ -524,7 +831,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "MAC",
    "w": 10,
    "l": 2,
-   "rating": 1.37
+   "rating": 1.37,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 56,
@@ -533,7 +845,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Pac-12",
    "w": 6,
    "l": 5,
-   "rating": 1.37
+   "rating": 1.37,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 57,
@@ -542,7 +859,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Mountain West",
    "w": 9,
    "l": 3,
-   "rating": 1.26
+   "rating": 1.26,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 58,
@@ -551,7 +873,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big 12",
    "w": 4,
    "l": 8,
-   "rating": 1.16
+   "rating": 1.16,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 59,
@@ -560,7 +887,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "American",
    "w": 8,
    "l": 4,
-   "rating": 1.09
+   "rating": 1.09,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 60,
@@ -569,7 +901,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "CUSA",
    "w": 9,
    "l": 3,
-   "rating": 1.06
+   "rating": 1.06,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 61,
@@ -578,7 +915,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big 12",
    "w": 6,
    "l": 6,
-   "rating": 0.97
+   "rating": 0.97,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 62,
@@ -587,7 +929,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "MAC",
    "w": 8,
    "l": 4,
-   "rating": 0.81
+   "rating": 0.81,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 63,
@@ -596,7 +943,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Independent",
    "w": 7,
    "l": 5,
-   "rating": 0.69
+   "rating": 0.69,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 64,
@@ -605,7 +957,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big Ten",
    "w": 6,
    "l": 6,
-   "rating": 0.65
+   "rating": 0.65,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 65,
@@ -614,7 +971,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "American",
    "w": 6,
    "l": 5,
-   "rating": 0.55
+   "rating": 0.55,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 66,
@@ -623,7 +985,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "SEC",
    "w": 4,
    "l": 8,
-   "rating": 0.45
+   "rating": 0.45,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 67,
@@ -632,7 +999,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big 12",
    "w": 6,
    "l": 6,
-   "rating": -0.08
+   "rating": -0.08,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 68,
@@ -641,7 +1013,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big 12",
    "w": 6,
    "l": 6,
-   "rating": -0.33
+   "rating": -0.33,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 69,
@@ -650,7 +1027,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Mountain West",
    "w": 8,
    "l": 4,
-   "rating": -0.38
+   "rating": -0.38,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 70,
@@ -659,7 +1041,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "American",
    "w": 7,
    "l": 5,
-   "rating": -0.5
+   "rating": -0.5,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 71,
@@ -668,7 +1055,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big 12",
    "w": 6,
    "l": 6,
-   "rating": -0.86
+   "rating": -0.86,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 72,
@@ -677,7 +1069,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "MAC",
    "w": 8,
    "l": 4,
-   "rating": -0.86
+   "rating": -0.86,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 73,
@@ -686,7 +1083,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "MAC",
    "w": 9,
    "l": 3,
-   "rating": -0.87
+   "rating": -0.87,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 74,
@@ -695,7 +1097,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "SEC",
    "w": 4,
    "l": 8,
-   "rating": -0.91
+   "rating": -0.91,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 75,
@@ -704,7 +1111,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "ACC",
    "w": 5,
    "l": 7,
-   "rating": -0.93
+   "rating": -0.93,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 76,
@@ -713,7 +1125,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "ACC",
    "w": 6,
    "l": 6,
-   "rating": -1.02
+   "rating": -1.02,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 77,
@@ -722,7 +1139,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "American",
    "w": 5,
    "l": 6,
-   "rating": -1.35
+   "rating": -1.35,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 78,
@@ -731,7 +1153,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big 12",
    "w": 5,
    "l": 7,
-   "rating": -1.41
+   "rating": -1.41,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 79,
@@ -740,7 +1167,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big 12",
    "w": 5,
    "l": 7,
-   "rating": -1.48
+   "rating": -1.48,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 80,
@@ -749,7 +1181,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big Ten",
    "w": 6,
    "l": 6,
-   "rating": -1.69
+   "rating": -1.69,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 81,
@@ -758,7 +1195,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Sun Belt",
    "w": 5,
    "l": 7,
-   "rating": -1.74
+   "rating": -1.74,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 82,
@@ -767,7 +1209,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "SEC",
    "w": 5,
    "l": 7,
-   "rating": -1.8
+   "rating": -1.8,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 83,
@@ -776,7 +1223,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "ACC",
    "w": 6,
    "l": 6,
-   "rating": -1.81
+   "rating": -1.81,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 84,
@@ -785,7 +1237,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "MAC",
    "w": 8,
    "l": 4,
-   "rating": -1.92
+   "rating": -1.92,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 85,
@@ -794,7 +1251,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "ACC",
    "w": 7,
    "l": 5,
-   "rating": -1.96
+   "rating": -1.96,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 86,
@@ -803,7 +1265,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "CUSA",
    "w": 6,
    "l": 6,
-   "rating": -1.98
+   "rating": -1.98,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 87,
@@ -812,7 +1279,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Sun Belt",
    "w": 7,
    "l": 5,
-   "rating": -2.06
+   "rating": -2.06,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 88,
@@ -821,7 +1293,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "CUSA",
    "w": 6,
    "l": 6,
-   "rating": -2.21
+   "rating": -2.21,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 89,
@@ -830,7 +1307,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "ACC",
    "w": 5,
    "l": 7,
-   "rating": -2.31
+   "rating": -2.31,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 90,
@@ -839,7 +1321,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "ACC",
    "w": 5,
    "l": 7,
-   "rating": -2.59
+   "rating": -2.59,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 91,
@@ -848,7 +1335,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big Ten",
    "w": 4,
    "l": 8,
-   "rating": -2.73
+   "rating": -2.73,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 92,
@@ -857,7 +1349,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big Ten",
    "w": 6,
    "l": 6,
-   "rating": -2.74
+   "rating": -2.74,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 93,
@@ -866,7 +1363,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Pac-12",
    "w": 4,
    "l": 7,
-   "rating": -2.93
+   "rating": -2.93,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 94,
@@ -875,7 +1377,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Mountain West",
    "w": 7,
    "l": 5,
-   "rating": -2.93
+   "rating": -2.93,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 95,
@@ -884,7 +1391,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big Ten",
    "w": 4,
    "l": 8,
-   "rating": -3.1
+   "rating": -3.1,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 96,
@@ -893,7 +1405,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big 12",
    "w": 4,
    "l": 8,
-   "rating": -3.11
+   "rating": -3.11,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 97,
@@ -902,7 +1419,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Pac-12",
    "w": 6,
    "l": 6,
-   "rating": -3.2
+   "rating": -3.2,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 98,
@@ -911,7 +1433,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "American",
    "w": 6,
    "l": 6,
-   "rating": -3.24
+   "rating": -3.24,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 99,
@@ -920,7 +1447,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "MAC",
    "w": 6,
    "l": 6,
-   "rating": -3.25
+   "rating": -3.25,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 100,
@@ -929,7 +1461,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "SEC",
    "w": 4,
    "l": 8,
-   "rating": -3.26
+   "rating": -3.26,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 101,
@@ -938,7 +1475,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big Ten",
    "w": 3,
    "l": 9,
-   "rating": -3.27
+   "rating": -3.27,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 102,
@@ -947,7 +1489,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "CUSA",
    "w": 5,
    "l": 7,
-   "rating": -3.37
+   "rating": -3.37,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 103,
@@ -956,7 +1503,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "CUSA",
    "w": 7,
    "l": 5,
-   "rating": -3.38
+   "rating": -3.38,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 104,
@@ -965,7 +1517,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Mountain West",
    "w": 5,
    "l": 7,
-   "rating": -3.56
+   "rating": -3.56,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 105,
@@ -974,7 +1531,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "American",
    "w": 7,
    "l": 5,
-   "rating": -3.63
+   "rating": -3.63,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 106,
@@ -983,7 +1545,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "ACC",
    "w": 5,
    "l": 7,
-   "rating": -4.28
+   "rating": -4.28,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 107,
@@ -992,7 +1559,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "American",
    "w": 6,
    "l": 6,
-   "rating": -4.62
+   "rating": -4.62,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 108,
@@ -1001,7 +1573,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Sun Belt",
    "w": 7,
    "l": 5,
-   "rating": -4.65
+   "rating": -4.65,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 109,
@@ -1010,7 +1587,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "MAC",
    "w": 6,
    "l": 6,
-   "rating": -4.7
+   "rating": -4.7,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 110,
@@ -1019,7 +1601,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Sun Belt",
    "w": 4,
    "l": 8,
-   "rating": -4.88
+   "rating": -4.88,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 111,
@@ -1028,7 +1615,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Sun Belt",
    "w": 5,
    "l": 7,
-   "rating": -4.93
+   "rating": -4.93,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 112,
@@ -1037,7 +1629,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Mountain West",
    "w": 5,
    "l": 8,
-   "rating": -5.09
+   "rating": -5.09,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 113,
@@ -1046,7 +1643,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Sun Belt",
    "w": 7,
    "l": 5,
-   "rating": -5.22
+   "rating": -5.22,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": true,
+   "postseason": null
   },
   {
    "rank": 114,
@@ -1055,7 +1657,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "ACC",
    "w": 3,
    "l": 9,
-   "rating": -5.51
+   "rating": -5.51,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 115,
@@ -1064,7 +1671,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Pac-12",
    "w": 3,
    "l": 9,
-   "rating": -5.62
+   "rating": -5.62,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 116,
@@ -1073,7 +1685,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "CUSA",
    "w": 4,
    "l": 8,
-   "rating": -6.3
+   "rating": -6.3,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 117,
@@ -1082,7 +1699,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "American",
    "w": 3,
    "l": 9,
-   "rating": -6.62
+   "rating": -6.62,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 118,
@@ -1091,7 +1713,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Big Ten",
    "w": 3,
    "l": 9,
-   "rating": -6.74
+   "rating": -6.74,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 119,
@@ -1100,7 +1727,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "ACC",
    "w": 4,
    "l": 8,
-   "rating": -6.84
+   "rating": -6.84,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 120,
@@ -1109,7 +1741,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Mountain West",
    "w": 3,
    "l": 8,
-   "rating": -6.85
+   "rating": -6.85,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 121,
@@ -1118,7 +1755,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "CUSA",
    "w": 4,
    "l": 8,
-   "rating": -7.11
+   "rating": -7.11,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 122,
@@ -1127,7 +1769,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "American",
    "w": 2,
    "l": 10,
-   "rating": -7.13
+   "rating": -7.13,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 123,
@@ -1136,7 +1783,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "MAC",
    "w": 5,
    "l": 7,
-   "rating": -7.16
+   "rating": -7.16,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 124,
@@ -1145,7 +1797,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Sun Belt",
    "w": 4,
    "l": 8,
-   "rating": -7.44
+   "rating": -7.44,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 125,
@@ -1154,7 +1811,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Sun Belt",
    "w": 4,
    "l": 8,
-   "rating": -7.7
+   "rating": -7.7,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 126,
@@ -1163,7 +1825,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "MAC",
    "w": 3,
    "l": 9,
-   "rating": -7.7
+   "rating": -7.7,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 127,
@@ -1172,7 +1839,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Pac-12",
    "w": 3,
    "l": 9,
-   "rating": -8.13
+   "rating": -8.13,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 128,
@@ -1181,7 +1853,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "MAC",
    "w": 3,
    "l": 9,
-   "rating": -8.25
+   "rating": -8.25,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 129,
@@ -1190,7 +1867,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Sun Belt",
    "w": 3,
    "l": 9,
-   "rating": -8.52
+   "rating": -8.52,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 130,
@@ -1199,7 +1881,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "CUSA",
    "w": 3,
    "l": 9,
-   "rating": -8.76
+   "rating": -8.76,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 131,
@@ -1208,7 +1895,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "MAC",
    "w": 3,
    "l": 9,
-   "rating": -9.8
+   "rating": -9.8,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 132,
@@ -1217,7 +1909,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "American",
    "w": 1,
    "l": 11,
-   "rating": -10.5
+   "rating": -10.5,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 133,
@@ -1226,7 +1923,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "CUSA",
    "w": 1,
    "l": 11,
-   "rating": -10.92
+   "rating": -10.92,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 134,
@@ -1235,7 +1937,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "MAC",
    "w": 2,
    "l": 10,
-   "rating": -11.14
+   "rating": -11.14,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 135,
@@ -1244,7 +1951,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Sun Belt",
    "w": 2,
    "l": 10,
-   "rating": -11.45
+   "rating": -11.45,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 136,
@@ -1253,7 +1965,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Mountain West",
    "w": 1,
    "l": 11,
-   "rating": -11.69
+   "rating": -11.69,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 137,
@@ -1262,7 +1979,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "MAC",
    "w": 2,
    "l": 9,
-   "rating": -12.77
+   "rating": -12.77,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   },
   {
    "rank": 138,
@@ -1271,7 +1993,12 @@ window.CARGARAN_SNAPSHOT = {
    "confShort": "Mountain West",
    "w": 1,
    "l": 11,
-   "rating": -13.49
+   "rating": -13.49,
+   "cfpRank": null,
+   "apRank": null,
+   "coachesRank": null,
+   "eligible": false,
+   "postseason": null
   }
  ],
  "predictions": [
