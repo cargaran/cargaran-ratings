@@ -58,6 +58,18 @@
   .probbar{height:8px;border-radius:999px;background:var(--border);overflow:hidden;display:flex;margin-top:10px}
   .probbar i{display:block;height:100%;background:var(--accent)}
   .probbar b{display:block;height:100%;background:var(--dim);opacity:.45}
+  /* prob-split-v1: the standard win-probability component — the same
+     split bar the football app's bowl cards use, with both teams' %
+     set large in a label row above it (ESPN-predictor style) */
+  .probrow{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:10px;font-size:14px}
+  .probrow .ps{min-width:0}
+  .probrow .ps.r{text-align:right}
+  .probrow .pct{font-family:"Oswald",sans-serif;font-size:19px;font-weight:600;color:var(--accent)}
+  .probrow + .probbar{margin-top:6px}
+  /* rank-movement-v1: movement marker beside a team's Cargaran rank —
+     muted text + glyph only, no new accent colors (style guide: the
+     glyph and number carry the direction, never color alone) */
+  .mv{font-size:11px;font-weight:700;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:5px}
   /* ratings table */
   .controls{margin-top:12px}
   input[type=search]{width:100%;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:var(--radius);padding:10px 12px;font-size:16px}
@@ -117,6 +129,16 @@
   footer{margin-top:32px;font-size:12px;line-height:1.6;color:var(--dim)}
 </style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1438289251010064" crossorigin="anonymous"></script>
+<!-- share-cards-v1 (review P9.1): every shared link arrives with a cover. -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Cargaran Ratings — one number for every FBS team">
+<meta property="og:description" content="The Cargaran Rating for all 138 FBS teams, published predictions, and a grading record that only prints when it clears 70%.">
+<meta property="og:url" content="https://cargaran.github.io/cargaran-ratings/">
+<meta property="og:image" content="https://cargaran.github.io/cargaran-ratings/icon-192.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Cargaran Ratings — one number for every FBS team">
+<meta name="twitter:description" content="The Cargaran Rating for all 138 FBS teams, published predictions, and a grading record that only prints when it clears 70%.">
+<meta name="twitter:image" content="https://cargaran.github.io/cargaran-ratings/icon-192.png">
 </head>
 <body>
 <div class="wrap" id="app"></div>
@@ -145,10 +167,36 @@ var GAMEDAY_FORM_ENDPOINT = "https://app.kit.com/forms/10260822/subscriptions";
 
 var LS_AD = "cargaran.ratings.adstate";
 var SNAP = window.CARGARAN_SNAPSHOT || { meta:{}, teams:[], predictions:[] };
-var state = { q:"", sortKey:"rank", sortDir:1, openTeam:null };
+var state = { q:"", sortKey:"rank", sortDir:1, openTeam:null, compareA:null, compareB:null, showAll:false };
 
 function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function fmtRating(v){ return (v>0?"+":"") + Number(v).toFixed(1); }
+/* simplify-v1: the rating translated once per view (doc Q2) — rating plus
+   its plain-words meaning, sign-aware; near zero reads as even. */
+function ratingGloss(v){
+  var a = Math.abs(Number(v) || 0);
+  if(a < 1) return "about even with an average team";
+  return "about " + Math.round(a) + " points " + (v > 0 ? "better" : "worse") + " than an average team";
+}
+/* rank-movement-v1: movement of a team's Cargaran rank vs the previous
+   published snapshot (data.js `prevRank`, snapshotted from the outgoing
+   file at each refresh). Up/down render the glyph + spots moved; no
+   change renders a muted dash; prevRank null (new entry) renders
+   nothing — no "NEW" clutter. */
+/* movement honesty (review P3.1): on a rebuilt-cycle publication the
+   arrows would measure our formula change, not the teams — suppressed
+   for that one cycle, with a note where the arrows would have been.
+   The flag rides in data.js (meta.rebuiltCycle), set by the build
+   protocol in this app's README. */
+var moveSuppressed = !!(window.CARGARAN_SNAPSHOT && window.CARGARAN_SNAPSHOT.meta && window.CARGARAN_SNAPSHOT.meta.rebuiltCycle);
+function moveHtml(rank, prev){
+  if(moveSuppressed) return "";
+  if(prev == null || isNaN(prev)) return "";
+  var d = prev - rank;
+  if(d > 0) return '<span class="mv" title="Up '+d+' from the previous ratings update">&#9650;'+d+'</span>';
+  if(d < 0) return '<span class="mv" title="Down '+(-d)+' from the previous ratings update">&#9660;'+(-d)+'</span>';
+  return '<span class="mv" title="No change from the previous ratings update">&mdash;</span>';
+}
 
 /* ---------- Track record (style guide §8) ----------
    Live, on-the-record season record from SNAP.trackRecord (tracker Grading
@@ -170,6 +218,29 @@ function trackRecordHtml(){
 }
 
 /* ---------- Predictions ---------- */
+/* prob-split-v1: the standard win-probability component — a label row
+   with both teams' percentages set large, over the two-segment split
+   bar (accent = team A, dim = team B; widths always sum to 100). The
+   same component the football app's bowl cards use; the full sentence
+   stays available to screen readers via the bar's aria-label. */
+function probHtml(g){
+  var a = g.teams[0], b = g.teams[1];
+  return '<div class="probrow"><span class="ps"><strong>'+esc(a.name)+'</strong> <span class="pct">'+a.winProb+'%</span></span>'
+    + '<span class="ps r"><span class="pct">'+b.winProb+'%</span> <strong>'+esc(b.name)+'</strong></span></div>'
+    + '<div class="probbar" role="img" aria-label="Win probability: '+esc(a.name)+' '+a.winProb+' percent, '+esc(b.name)+' '+b.winProb+' percent"><i style="width:'+a.winProb+'%"></i><b style="width:'+b.winProb+'%"></b></div>';
+}
+/* closest-call-v1 (FanMatch pattern, Dec 4, 2026 improvement pass): the
+   published prediction whose win probability sits closest to 50-50 is
+   the week's closest call. Derived only from our own published
+   predictions — no new numbers. */
+function closestGame(){
+  var best = null, bestGap = Infinity;
+  (SNAP.predictions || []).forEach(function(g){
+    var gap = Math.abs((g.teams[0].winProb || 50) - 50);
+    if(gap < bestGap){ bestGap = gap; best = g; }
+  });
+  return best;
+}
 function gameHtml(g){
   var a = g.teams[0], b = g.teams[1];
   function row(t){
@@ -180,11 +251,11 @@ function gameHtml(g){
   }
   return '<div class="card">'
     + '<div class="game-head"><span class="pill">'+esc(g.conf)+' Championship</span>'
+    + (closestGame() === g ? '<span class="pill" style="background:#14213A;color:#F0EAD9">&#9733; Closest call &mdash; game of the week</span>' : '')
     + '<span class="dim small">'+esc(g.date)+' &middot; '+esc(g.site)+'</span></div>'
     + '<div style="margin-top:8px">'+row(a)+row(b)+'</div>'
-    + '<div class="probbar" aria-hidden="true"><i style="width:'+a.winProb+'%"></i><b style="width:'+b.winProb+'%"></b></div>'
-    + '<p class="xs dim" style="margin:8px 0 0">Win probability: '+esc(a.name)+' '+a.winProb+'% &middot; '+esc(b.name)+' '+b.winProb+'%'
-    + '<br>Projected total yards: '+esc(a.name)+' '+a.yds+' &middot; '+esc(b.name)+' '+b.yds+'</p>'
+    + probHtml(g)
+    + '<p class="xs dim" style="margin:8px 0 0">Projected total yards: '+esc(a.name)+' '+a.yds+' &middot; '+esc(b.name)+' '+b.yds+' (more yards = more offense expected)</p>'
     + '</div>';
 }
 
@@ -200,7 +271,7 @@ function teamOptions(placeholder){
 }
 function signupHtml(){
   return '<section><h2 class="sec">Game-Day Email</h2>'
-    + '<div class="card"><p class="small" style="margin:0;line-height:1.6">One email, the morning of the game — our pick and projected score, the key numbers, and what people are saying about the matchup. <strong>Only when your team plays.</strong> No spam in between, unsubscribe any time.</p>'
+    + '<div class="card"><p class="small" style="margin:0;line-height:1.6">One email, the morning of the game — our pick and projected score, the key numbers, and what people are saying about the matchup. <strong>Only when your team plays.</strong> No spam in between, unsubscribe any time. Emails come from <strong>Cargaran Stats (cargaranstats@gmail.com)</strong> — that&rsquo;s us; add it to your contacts so game day doesn&rsquo;t land in spam.</p>'
     + '<form class="gd-form" method="post" action="'+GAMEDAY_FORM_ENDPOINT+'">'
     + '<div class="gd-wide"><label for="gdEmail">Email address</label>'
     + '<input type="email" id="gdEmail" name="email_address" required autocomplete="email" placeholder="you@example.com"></div>'
@@ -222,11 +293,46 @@ function teamMatches(t, q){
 }
 var POLL_KEYS = { cfpRank:1, apRank:1, coachesRank:1 };
 function eligibleTeams(){ return SNAP.teams.filter(function(t){ return t.eligible; }); }
+/* myteams-strip-v1 (Dec 4, 2026 improvement pass): the profile's
+   followed football teams, matched to snapshot teams. The profile
+   stores display names — a full name ("BYU Cougars") or a short name
+   ("BYU") that prefixes the full name. */
+function followedTeams(){
+  var p = profileGet();
+  var wanted = (p && p.teams && p.teams.football) || [];
+  if(!wanted.length) return [];
+  return SNAP.teams.filter(function(t){
+    return wanted.some(function(w){
+      var s = String(w == null ? "" : w).trim().toLowerCase();
+      if(!s) return false;
+      var full = t.team.toLowerCase();
+      return full === s || full.indexOf(s + " ") === 0;
+    });
+  });
+}
+function myTeamsHtml(){
+  var mine = followedTeams().slice().sort(function(a, b){ return a.rank - b.rank; });
+  if(!mine.length) return "";
+  var chips = mine.map(function(t){
+    return '<button type="button" class="btn" data-myteam="'+esc(t.team)+'" style="margin:0 6px 6px 0">&#9733; '+esc(t.team)+' &middot; No. '+t.rank+' &middot; '+fmtRating(t.rating)+'</button>';
+  }).join("");
+  return '<div style="margin:0 0 10px"><p class="xs dim" style="margin:0 0 6px;text-transform:uppercase;letter-spacing:.08em">My teams</p>'+chips+'</div>';
+}
+function openFollowedTeam(name){
+  var t = teamByName(name); if(!t) return;
+  if(!t.eligible) state.showAll = true;
+  state.q = ""; state.openTeam = t.team;
+  rerenderRatings();
+  var el = document.querySelector('tr[data-team="'+t.team.replace(/"/g, '\\"')+'"]');
+  if(el && el.scrollIntoView) el.scrollIntoView({ block:"center" });
+}
 function visibleTeams(){
-  /* The table shows only teams that can still reach the postseason
-     (data.js `eligible`); search covers that same shown table. A team's
-     Cargaran rank stays its true rank among all 138. */
-  var rows = eligibleTeams().filter(function(t){ return teamMatches(t, state.q); });
+  /* The table defaults to teams that can still reach the postseason
+     (data.js `eligible`); the all-138 view (state.showAll) shows every
+     team. Search covers whichever table is shown. A team's Cargaran
+     rank stays its true rank among all 138 in both views. */
+  var base = state.showAll ? SNAP.teams : eligibleTeams();
+  var rows = base.filter(function(t){ return teamMatches(t, state.q); });
   var k = state.sortKey, d = state.sortDir;
   rows.sort(function(x, y){
     /* Poll columns: ranked teams sort numerically; unranked (null) always
@@ -350,32 +456,65 @@ function detailReadHtml(t){
 function detailHtml(t){
   return '<tr class="detail" data-detail-for="'+esc(t.team)+'"><td colspan="7">'
     + '<div class="detail-strip">'+teamLogoHTML(t.espnId, t.team)+'<strong>'+esc(t.team)+'</strong>'
-    + '<span class="ds-meta">No. ' + t.rank + ' of 138 &middot; ' + fmtRating(t.rating) + ' &middot; ' + t.w + '&ndash;' + t.l + ' &middot; ' + esc(t.conf) + '</span></div>'
+    + '<span class="ds-meta">No. ' + t.rank + ' of 138' + moveHtml(t.rank, t.prevRank) + ' &middot; ' + fmtRating(t.rating) + ' &middot; ' + t.w + '&ndash;' + t.l + ' &middot; ' + esc(t.conf) + '</span></div>'
+    + '<p class="small dim" style="margin:6px 0 0">Cargaran Rating ' + fmtRating(t.rating) + ' &middot; No. ' + t.rank + ' of 138 — ' + ratingGloss(t.rating) + '.</p>'
     + detailReadHtml(t)
+    + '<p style="margin:10px 0 0;display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn" data-compare="'+esc(t.team)+'">Compare with another team</button><button type="button" class="btn" data-share="'+esc(t.team)+'">Copy your line</button></p>'
+    + '<p class="xs dim" data-sharenote="'+esc(t.team)+'" style="margin:6px 0 0"></p>'
     + '</td></tr>';
+}
+/* two-team compare (review P8.1): the evangelist's "my team vs. yours,"
+   side by side in the same one number — pick Compare in any team's
+   detail, then open the second team and do the same. */
+function teamByName(name){ var f = SNAP.teams.filter(function(t){ return t.team === name; }); return f.length ? f[0] : null; }
+function shareLineFor(t){
+  if(!t) return "";
+  return t.team+" · Cargaran No. "+t.rank+" · "+fmtRating(t.rating)+" — "+ratingGloss(t.rating)+".";
+}
+function compareHtml(){
+  var a = teamByName(state.compareA), b = teamByName(state.compareB);
+  if(!a && !b) return "";
+  function col(t){
+    if(!t) return '<div style="flex:1;min-width:200px"><p class="small dim" style="margin:0">Open another team above and tap <strong>Compare</strong> — the two stand side by side here.</p></div>';
+    return '<div style="flex:1;min-width:200px"><p style="margin:0;font-weight:700">'+teamLogoHTML(t.espnId, t.team)+esc(t.team)+'</p>'
+      + '<p class="small" style="margin:6px 0 0">Cargaran No. '+t.rank+' of 138 &middot; '+fmtRating(t.rating)+'</p>'
+      + '<p class="small dim" style="margin:2px 0 0">'+ratingGloss(t.rating)+'.</p>'
+      + '<p class="small" style="margin:6px 0 0">'+t.w+'&ndash;'+t.l+' &middot; '+esc(t.conf)+'</p></div>';
+  }
+  var verdict = "";
+  if(a && b){ var w = a.rank < b.rank ? a : (b.rank < a.rank ? b : null);
+    verdict = '<p class="small" style="margin:10px 0 0">'+(w ? ('Our number sides with <strong>'+esc(w.team)+'</strong> — the higher Cargaran Rating of the two.') : 'Dead even in our number.')+'</p>'; }
+  return '<div class="card" style="margin:0 0 12px;padding:14px"><p class="font-display" style="margin:0;font-size:13px;letter-spacing:.15em;text-transform:uppercase;color:var(--dim)">My team vs. yours</p>'
+    + '<div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:10px">'+col(a)+col(b)+'</div>'+verdict
+    + '<p style="margin:10px 0 0"><button type="button" class="btn" data-compare-clear="1">Clear compare</button></p></div>';
 }
 function ratingsHtml(){
   var rows = visibleTeams();
+  var prefix = compareHtml();
+  var favs = {};
+  followedTeams().forEach(function(t){ favs[t.team] = 1; });
   var body = rows.map(function(t){
     var open = state.openTeam === t.team;
     var cls = "team-row" + (t.rank === 25 && !state.q ? " cut" : "") + (open ? " open" : "");
     var h = '<tr class="'+cls+'" data-team="'+esc(t.team)+'" tabindex="0" role="button" aria-expanded="'+(open ? "true" : "false")+'" title="Tap for team detail">'
       + pollCell(t.cfpRank)
-      + '<td class="tm">'+teamLogoHTML(t.espnId, t.team)+esc(t.team)+'<span class="chev" aria-hidden="true">&#9662;</span></td>'
+      + '<td class="tm">'+teamLogoHTML(t.espnId, t.team)+(favs[t.team] ? '<span aria-label="Your team" title="Your team">&#9733;</span> ' : '')+esc(t.team)+'<span class="chev" aria-hidden="true">&#9662;</span></td>'
       + pollCell(t.apRank)
       + pollCell(t.coachesRank)
-      + '<td class="cg"><span class="cg-rk">'+t.rank+'</span><span class="cg-rt">'+fmtRating(t.rating)+'</span></td>'
+      + '<td class="cg"><span class="cg-rk">'+t.rank+'</span><span class="cg-rt">'+fmtRating(t.rating)+'</span>'+moveHtml(t.rank, t.prevRank)+'</td>'
       + '<td class="rec">'+t.w+'-'+t.l+'</td>'
       + '<td class="cf" title="'+esc(t.conf)+'">'+esc(t.confShort)+'</td></tr>';
     if(open) h += detailHtml(t);
     return h;
   }).join("");
   if(!rows.length) body = '<tr><td colspan="7" class="dim" style="padding:14px 10px">No teams match that search.</td></tr>';
-  return '<div class="controls">'
+  return prefix + myTeamsHtml() + '<div class="controls">'
     + '<input type="search" id="searchInput" placeholder="Search teams or conferences…" value="'+esc(state.q)+'" aria-label="Search teams">'
     + '<div class="search-actions"><button class="btn primary" id="searchBtn" type="button">Search</button>'
     + '<button class="btn" id="clearBtn" type="button" style="display:'+(state.q ? "inline-flex" : "none")+'">Clear</button>'
-    + '<span class="small dim" style="align-self:center">'+rows.length+' of '+eligibleTeams().length+' teams</span></div></div>'
+    + '<button class="btn" id="viewToggleBtn" type="button">'+(state.showAll ? 'Show the postseason picture' : 'Show all 138 teams')+'</button>'
+    + '<span class="small dim" style="align-self:center">'+rows.length+' of '+(state.showAll ? SNAP.teams.length : eligibleTeams().length)+' teams</span></div></div>'
+    + (state.showAll ? '<p class="small dim" style="margin:0 0 8px">All 138 FBS teams at their true ranks &mdash; including the teams whose postseason is already decided.</p>' : '')
     + '<div style="overflow-x:auto"><table class="ratings"><thead><tr>'
     + '<th class="sortable" data-sort="cfpRank">CFP'+arrow("cfpRank")+'</th>'
     + '<th class="sortable" data-sort="team">Team'+arrow("team")+'</th>'
@@ -393,7 +532,8 @@ function render(){
   var html = '<div class="hero"><div class="kicker">Cargaran &middot; College Football</div>'
     + '<h1>Cargaran Ratings</h1>'
     + '<p class="sub">One number for every FBS team — how many points better or worse than an average team on a neutral field — plus the system&rsquo;s published predictions for this week&rsquo;s games. Every prediction is made before kickoff and graded after. No exceptions.</p>'
-    + '<p class="sub" style="margin-top:6px">Ratings through '+esc(meta.ratingsAsOf || "")+'. The full composite refresh lands Wednesday, December 2.</p></div>'
+    + '<p class="sub" style="margin-top:6px">Ratings through '+esc(meta.ratingsAsOf || "")+'. The full composite refresh lands Wednesday, December 2.</p>'
+    + '<p class="sub" style="margin-top:8px"><a href="#ratingsWrap" style="color:#ffd9a8">Find your team &darr;</a> &middot; <a href="#myCargaran" style="color:#ffd9a8">My Cargaran</a></p></div>'
 
     + trackRecordHtml()
 
@@ -403,8 +543,11 @@ function render(){
 
     + signupHtml()
 
+    + myCargaranHTML()
+
     + '<section><h2 class="sec">The Ratings</h2>'
-    + '<p class="dim small" style="margin:6px 0 0">Every FBS team that can still reach a bowl game or the Playoff — '+eligibleTeams().length+' of the 138 — with the latest polls beside our ranking: CFP committee rankings of '+esc(meta.cfpAsOf || "")+'; AP and Coaches polls of '+esc(meta.coachesAsOf || "")+'. A dash means unranked in that poll, and our ranking is always a team&rsquo;s true rank among all 138. Tap a team to see its detail; tap a column heading to sort; search takes you straight to a team.</p>'
+    + '<p class="dim small" style="margin:6px 0 0">Every FBS team that can still reach a bowl game or the Playoff — '+eligibleTeams().length+' of the 138 — with the latest polls beside our ranking: CFP committee rankings of '+esc(meta.cfpAsOf || "")+'; AP and Coaches polls of '+esc(meta.coachesAsOf || "")+'. A dash means unranked in that poll, and our ranking is always a team&rsquo;s true rank among all 138. Tap a team to see its detail; tap a column heading to sort; search takes you straight to a team. &9650;&9660; beside our rank = spots moved since the last update. Your team already out of it? Show all 138 &mdash; every team keeps its true rank either way.</p>'
+    + (meta.rebuiltCycle ? '<p class="small" style="margin:6px 0 0;line-height:1.6"><strong>Ratings rebuilt this week</strong> — the full-season composite replaced the early picture, so movement arrows sit this one out. They resume with the next update.</p>' : '')
     + '<div id="ratingsWrap">'+ratingsHtml()+'</div></section>'
 
     + '<section><h2 class="sec">How It Works</h2>'
@@ -418,7 +561,7 @@ function render(){
 
     + '<footer>Cargaran Ratings &middot; Cargaran<br>'
     + 'Ratings data as of '+esc(meta.ratingsAsOf || "")+' &middot; Predictions published '+esc(meta.generated || "")+', before kickoff.<br>'
-    + '<a href="about.html">How Cargaran works</a> &middot; <a href="https://muse.ai/s/cargaran-privacy-policies-bxn6yr32nxfxd3/Yr1BlH4d2e_Ij47E-6pFnceC9TTk2ppeSZ08MAP-DOQ#cargaran-ratings">Privacy Policy</a></footer>';
+    + '<a href="about.html">How Cargaran works</a>' + (installedContext() ? '' : ' &middot; <a href="news/" target="_blank" rel="noopener">Cargaran news &amp; analysis</a>') + ' &middot; <a href="https://muse.ai/s/cargaran-privacy-policies-bxn6yr32nxfxd3/Yr1BlH4d2e_Ij47E-6pFnceC9TTk2ppeSZ08MAP-DOQ#cargaran-ratings">Privacy Policy</a></footer>';
   document.getElementById("app").innerHTML = html;
   wire();
 }
@@ -451,6 +594,12 @@ function wireRatings(){
   if(sb) sb.addEventListener("click", function(){ applySearch(true); });
   var cb = document.getElementById("clearBtn");
   if(cb) cb.addEventListener("click", function(){ state.q = ""; rerenderRatings(); });
+  /* all138-toggle-v1 + myteams-strip-v1 wiring (Dec 4, 2026) */
+  var vt = document.getElementById("viewToggleBtn");
+  if(vt) vt.addEventListener("click", function(){ state.showAll = !state.showAll; state.openTeam = null; rerenderRatings(); });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-myteam]"), function(btn){
+    btn.addEventListener("click", function(){ openFollowedTeam(btn.getAttribute("data-myteam")); });
+  });
   Array.prototype.forEach.call(document.querySelectorAll("th.sortable"), function(th){
     th.addEventListener("click", function(){
       var k = th.getAttribute("data-sort");
@@ -463,6 +612,29 @@ function wireRatings(){
      Re-wired on every rerenderRatings() along with the rest of the table;
      the detail row itself is rendered from state.openTeam, so a re-render
      can never leave a detached or duplicated one. */
+  Array.prototype.forEach.call(document.querySelectorAll("[data-compare]"), function(btn){
+    btn.addEventListener("click", function(e){
+      e.stopPropagation();
+      var name = btn.getAttribute("data-compare");
+      if(state.compareA === name || state.compareB === name) return;
+      if(!state.compareA || (state.compareA && state.compareB)) { state.compareA = name; state.compareB = null; }
+      else state.compareB = name;
+      rerenderRatings();
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-compare-clear]"), function(btn){
+    btn.addEventListener("click", function(){ state.compareA = null; state.compareB = null; rerenderRatings(); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-share]"), function(btn){
+    btn.addEventListener("click", function(e){
+      e.stopPropagation();
+      var t = teamByName(btn.getAttribute("data-share")); if(!t) return;
+      var line = shareLineFor(t);
+      var note = document.querySelector('[data-sharenote="'+btn.getAttribute("data-share")+'"]');
+      function done(){ if(note) note.textContent = "Copied: " + line; }
+      try{ if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(line).then(done, done); } else done(); }catch(err){ done(); }
+    });
+  });
   Array.prototype.forEach.call(document.querySelectorAll("tr.team-row"), function(tr){
     tr.addEventListener("click", function(){
       var name = tr.getAttribute("data-team");
@@ -474,17 +646,214 @@ function wireRatings(){
     });
   });
 }
-function wire(){ wireRatings(); }
+function wire(){ wireRatings(); wireMc(); }
+
+/* ============ My Cargaran — ONE profile for the whole family ============
+   Same shared profile as every Cargaran app (key cargaran.profile.v1 on
+   the cargaran.github.io origin). Michael's model (Nov 30, 2026):
+   DOWNLOADED APP — the profile is created AUTOMATICALLY on first
+   launch, defaults, no form, no gate, and NOTIFICATIONS are its
+   distinguishing feature (the preference choices are the notification
+   rules). WEBSITE — no auto-profile, everything works with no account,
+   setup is an offered option, and email is the reach-out channel (no
+   notifications on the web). Fail-soft throughout: a corrupt profile
+   yields defaults and can never blank the page. */
+var PROFILE_KEY = "cargaran.profile.v1";
+var MC_SPORTS = [["football","Football"],["mens-basketball","Men's basketball"],["womens-basketball","Women's basketball"],["baseball","Baseball"],["softball","Softball"]];
+var MC_INFO = [["picks","Game-day picks & probabilities"],["scores","Score updates for my teams"],["postgame","After the game: the one-paragraph read"],["ratings","Ratings & movement"],["picture","Postseason picture"],["record","Results & our grading record"]];
+var MC_FREQ = [["gameday","Game days only"],["weekly","Weekly"],["big","Big moments only"]];
+function profileDefault(){ return {v:1,setupDone:false,seenSetup:false,autoCreated:false,autoBannerSeen:false,sports:{football:true,"mens-basketball":true,"womens-basketball":true,baseball:true,softball:true},teams:{football:[],"mens-basketball":[],"womens-basketball":[],"baseball":[],"softball":[]},info:{picks:true,scores:false,postgame:true,ratings:true,picture:true,record:true},freq:"gameday",email:"",notify:{permission:"default",askedSetup:false,askedGameDay:false,subscription:""}}; }
+function profileRaw(){ try { var p = JSON.parse(localStorage.getItem(PROFILE_KEY) || "null"); return (p && typeof p === "object" && !Array.isArray(p)) ? p : null; } catch(e){ return null; } }
+function profileGet(){
+  var d = profileDefault(), p = profileRaw(); if(!p) return d;
+  ["setupDone","seenSetup","autoCreated","autoBannerSeen","freq","email"].forEach(function(k){ if(p[k] !== undefined) d[k] = p[k]; });
+  ["sports","teams","info"].forEach(function(k){ if(p[k] && typeof p[k] === "object") Object.keys(d[k]).forEach(function(s){ if(p[k][s] !== undefined) d[k][s] = p[k][s]; }); });
+  if(p.notify && typeof p.notify === "object") Object.keys(d.notify).forEach(function(k){ if(p.notify[k] !== undefined) d.notify[k] = p.notify[k]; });
+  return d;
+}
+function profileWrite(p){ try { localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); } catch(e){} }
+function installedContext(){
+  try{
+    if(typeof window !== "undefined" && window.matchMedia){
+      if(window.matchMedia("(display-mode: standalone)").matches) return true;
+      if(window.matchMedia("(display-mode: window-controls-overlay)").matches) return true;
+    }
+    if(typeof navigator !== "undefined" && navigator.standalone === true) return true;
+    if(localStorage.getItem("cargaran.appinstalled") === "1") return true;
+  }catch(e){}
+  return false;
+}
+try { if(typeof window !== "undefined" && window.addEventListener) window.addEventListener("appinstalled", function(){ try { localStorage.setItem("cargaran.appinstalled", "1"); } catch(e){} }); } catch(e){}
+function ensureProfile(){ if(profileRaw()) return; if(installedContext()){ var p = profileDefault(); p.autoCreated = true; profileWrite(p); } }
+/* The preference choices ARE the notification rules — stated in the
+   customer's words, so every buzz can answer "why are you buzzing me?" */
+function notificationRules(p){
+  var rules = [];
+  var teams = [];
+  MC_SPORTS.forEach(function(s){ (p.teams[s[0]] || []).forEach(function(t){ teams.push(t); }); });
+  var who = teams.length ? teams.join(", ") : "your teams";
+  if(p.info.picks) rules.push("Game-day picks for "+who+" — "+(p.freq === "weekly" ? "in a weekly roundup" : p.freq === "big" ? "only when it's a big game" : "on game days only"));
+  /* Score updates (Michael, Nov 30): an option, never a default. Finals
+     are the floor at every frequency; scoring-play/quarter updates ride
+     only the most frequent setting — alerts by moment, not a firehose. */
+  if(p.info.scores) rules.push("Score updates for "+who+" — final scores"+(p.freq === "gameday" ? " on game days" : p.freq === "weekly" ? " in the weekly roundup" : " for big games")+" (quarter-by-quarter only on the most frequent setting, once the push service is live)");
+  if(p.info.postgame) rules.push("After each game: the one-paragraph read on what it did to "+who+"'s path");
+  if(p.info.ratings && p.freq !== "gameday") rules.push("Ratings movement for "+who+" — "+(p.freq === "weekly" ? "once a week" : "when something big moves"));
+  if(p.info.picture && p.freq === "big") rules.push("Postseason picture changes for "+who+" — big moments only");
+  if(p.info.record && p.freq === "big") rules.push("Our grading record on "+who+" — when a big call lands");
+  return rules;
+}
+var PUSH_VAPID_PUBLIC_KEY = null; /* no sending backend yet — see README */
+function capturePushSubscription(){
+  var p = profileGet();
+  try{
+    if(!("serviceWorker" in navigator) || !("PushManager" in window) || !PUSH_VAPID_PUBLIC_KEY){ p.notify.subscription = "pending-backend"; profileWrite(p); return; }
+    navigator.serviceWorker.ready.then(function(reg){
+      return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: PUSH_VAPID_PUBLIC_KEY });
+    }).then(function(sub){
+      var p2 = profileGet(); p2.notify.subscription = JSON.stringify(sub); profileWrite(p2);
+    }).catch(function(){ var p3 = profileGet(); p3.notify.subscription = "failed"; profileWrite(p3); });
+  }catch(e){}
+}
+function requestNotifyPermission(fromSetup){
+  var p = profileGet();
+  if(fromSetup) p.notify.askedSetup = true; else p.notify.askedGameDay = true;
+  profileWrite(p);
+  try{
+    if(!("Notification" in window)){ p = profileGet(); p.notify.permission = "unsupported"; profileWrite(p); render(); return; }
+    Notification.requestPermission().then(function(res){
+      var p2 = profileGet(); p2.notify.permission = res || "default"; profileWrite(p2);
+      if(res === "granted") capturePushSubscription();
+      render();
+    });
+  }catch(e){}
+}
+function notifyNow(title, body){
+  try{
+    var p = profileGet();
+    if(p.notify.permission !== "granted" || !installedContext()) return;
+    if("serviceWorker" in navigator){
+      navigator.serviceWorker.ready.then(function(reg){ if(reg.showNotification) reg.showNotification(title, { body: body, icon: "icon-192.png" }); }).catch(function(){});
+    } else if("Notification" in window){ new Notification(title, { body: body }); }
+  }catch(e){}
+}
+var mcDraft = null, mcQuery = "";
+function mcResultsHTML(){
+  var q = mcQuery.trim().toLowerCase();
+  var all = SNAP.teams.slice().sort(function(a,b){ return a.rank - b.rank; });
+  var res = q ? all.filter(function(t){ return t.team.toLowerCase().indexOf(q) >= 0; }).slice(0,12) : all.slice(0,12);
+  if(!res.length) return '<p class="small dim" style="padding:10px">No team matches &ldquo;'+esc(mcQuery)+'&rdquo;.</p>';
+  return res.map(function(t){ var on = (mcDraft.teams.football || []).indexOf(t.team) >= 0;
+    return '<div class="team-row" style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-top:1px solid var(--border)"><button type="button" data-mc-toggle="'+esc(t.team)+'" style="flex:1;display:flex;align-items:center;gap:10px;background:none;border:0;text-align:left;color:inherit;padding:0">'+teamLogoHTML(t.espnId, t.team)+'<span style="flex:1">'+esc(t.team)+'</span><span class="small" style="color:'+(on ? "var(--accent)" : "var(--dim)")+'">'+(on ? "★ Following" : "Follow")+'</span></button></div>'; }).join("");
+}
+function mcChipsHTML(){
+  var mine = mcDraft.teams.football || [];
+  if(!mine.length) return '<span class="small dim">None yet — search below and tap your teams.</span>';
+  return mine.map(function(nm){ return '<button type="button" class="btn" data-mc-toggle="'+esc(nm)+'">★ '+esc(nm)+' ×</button>'; }).join(" ");
+}
+function notifyBlockHTML(p){
+  if(!installedContext()){
+    return '<h3 class="small" style="margin:16px 0 6px">Notifications</h3><p class="small dim" style="line-height:1.6;margin:0">Notifications come with the downloaded app — it sets your account up automatically. On the website, game day reaches you by the email above instead.</p>';
+  }
+  var rules = notificationRules(p);
+  var rulesHtml = rules.length ? '<ul class="small" style="margin:6px 0 0;padding-left:18px;line-height:1.7">'+rules.map(function(r){ return '<li>'+esc(r)+'</li>'; }).join("")+'</ul>'
+    : '<p class="small dim" style="margin:6px 0 0">Pick teams and what you want to hear about above — that becomes what buzzes, in your words, so every buzz can say why.</p>';
+  var btn = "";
+  if(p.notify.permission === "granted") btn = '<p class="small" style="margin:8px 0 0">Notifications are <strong>on</strong> for this device.</p>';
+  else if(p.notify.permission === "denied") btn = '<p class="small dim" style="margin:8px 0 0">Notifications are off in this device&rsquo;s settings — turn them on there any time; your choices here stay saved.</p>';
+  else if((p.teams.football || []).length || p.setupDone) btn = '<p style="margin:10px 0 0"><button type="button" class="btn primary" data-mc-notify="1">Turn on notifications</button></p><p class="xs dim" style="margin:6px 0 0">Asked only now that you&rsquo;ve picked teams — never on first open. The app starts silent.</p>';
+  else btn = '<p class="small dim" style="margin:8px 0 0">The app starts silent. Once you&rsquo;ve picked teams, you can turn notifications on here — you&rsquo;ll see exactly what will buzz before you decide.</p>';
+  return '<h3 class="small" style="margin:16px 0 6px">Notifications — the app&rsquo;s extra</h3>'+rulesHtml+btn;
+}
+function myCargaranHTML(){
+  var p = mcDraft || profileGet();
+  var stateLine;
+  if(p.setupDone) stateLine = "Set up once on this device — your teams and choices follow you across every Cargaran app here.";
+  else if(p.autoCreated) stateLine = "Your Cargaran account is ready — it was created automatically when you installed the app. Tap your teams to make it yours.";
+  else stateLine = "Optional — everything on this page works without it. Set it up and your teams follow you across every Cargaran app on this device.";
+  var others = MC_SPORTS.filter(function(s){ return s[0] !== "football"; }).map(function(s){
+    var ts = p.teams[s[0]] || []; if(!ts.length) return "";
+    return '<p class="small" style="margin:6px 0 0"><strong>'+esc(s[1])+':</strong> '+ts.map(esc).join(", ")+' <span class="dim">(edit in that app or the All-Sports Bundle)</span></p>';
+  }).join("");
+  return '<section id="myCargaran"><h2 class="sec">My Cargaran</h2><div class="card">'
+    + '<p class="small dim" style="margin:0;line-height:1.6">'+stateLine+'</p>'
+    + '<h3 class="small" style="margin:16px 0 6px">Your sports</h3><div style="display:flex;flex-wrap:wrap;gap:10px">'
+    + MC_SPORTS.map(function(s){ return '<label class="small"><input type="checkbox" data-mc-sport="'+s[0]+'"'+(p.sports[s[0]] ? ' checked' : '')+'> '+esc(s[1])+'</label>'; }).join("")
+    + '</div>'
+    + '<h3 class="small" style="margin:16px 0 6px">Your football teams</h3><div id="mcChips" style="display:flex;flex-wrap:wrap;gap:8px">'+mcChipsHTML()+'</div>'
+    + '<input type="search" id="mcSearch" placeholder="Search 138 FBS teams…" value="'+esc(mcQuery)+'" style="margin-top:10px" aria-label="Search teams for My Cargaran">'
+    + '<div id="mcResults" style="margin-top:8px;border:1px solid var(--border);border-radius:8px;overflow:hidden">'+mcResultsHTML()+'</div>'
+    + others
+    + '<h3 class="small" style="margin:16px 0 6px">What you want to hear about</h3><div style="display:flex;flex-wrap:wrap;gap:10px">'
+    + MC_INFO.map(function(s){ return '<label class="small"><input type="checkbox" data-mc-info="'+s[0]+'"'+(p.info[s[0]] ? ' checked' : '')+'> '+esc(s[1])+'</label>'; }).join("")
+    + '</div>'
+    + '<h3 class="small" style="margin:16px 0 6px">How often</h3><div style="display:flex;flex-wrap:wrap;gap:10px">'
+    + MC_FREQ.map(function(s){ return '<label class="small"><input type="radio" name="mcFreq" data-mc-freq="'+s[0]+'"'+(p.freq === s[0] ? ' checked' : '')+'> '+esc(s[1])+'</label>'; }).join("")
+    + '</div>'
+    + notifyBlockHTML(p)
+    + '<h3 class="small" style="margin:16px 0 6px">Game-day email (optional)</h3>'
+    + '<input type="email" id="mcEmail" placeholder="you@example.com" value="'+esc(p.email || "")+'" autocomplete="email">'
+    + '<p class="xs dim" style="margin:6px 0 0;line-height:1.6">The form above is the quick way; this one ties your email to these choices. It comes from <strong style="color:var(--text)">Cargaran Stats (cargaranstats@gmail.com)</strong>. Your choices stay on this device; the email is the only thing that leaves it.</p>'
+    + '<p class="small" style="margin:10px 0 0;line-height:1.6">Tip: install this app (or add it to your home screen) and your teams and setup stay saved — and the downloaded app sets your account up automatically.</p>'
+    + '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><button type="button" class="btn primary" data-mc-save="1">Save my Cargaran</button>'
+    + (p.setupDone ? '' : '<button type="button" class="btn" data-mc-skip="1">Not now — keep browsing</button>') + '</div>'
+    + '<p class="xs dim" id="mcNote" style="margin:8px 0 0"></p>'
+    + '</div></section>';
+}
+function kitSubscribe(email, fav, second){
+  try{
+    var body = new URLSearchParams(); body.set("email_address", email); body.set("fields[favorite_team]", fav || ""); if(second) body.set("fields[second_team]", second);
+    fetch(GAMEDAY_FORM_ENDPOINT, { method: "POST", mode: "no-cors", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: body.toString() });
+  }catch(e){}
+}
+function profileSavePanel(){
+  var p = mcDraft || profileGet();
+  var em = document.getElementById("mcEmail"); if(em && typeof em.value === "string" && em.value.trim()) p.email = em.value.trim();
+  p.setupDone = true; p.seenSetup = true;
+  profileWrite(p);
+  if(p.email && (p.teams.football || []).length) kitSubscribe(p.email, p.teams.football[0], p.teams.football[1] || "");
+  render();
+}
+function profileSkipPanel(){
+  var p = mcDraft || profileGet(); p.seenSetup = true; profileWrite(p);
+  var n = document.getElementById("mcNote"); if(n) n.textContent = "No problem — everything works without it. This stays here whenever you want it.";
+}
+function wireMc(){
+  function wireToggles(scope){
+    Array.prototype.forEach.call(scope.querySelectorAll("[data-mc-toggle]"), function(b){ b.addEventListener("click", function(){
+      var nm = b.getAttribute("data-mc-toggle"), arr = mcDraft.teams.football, i = arr.indexOf(nm);
+      if(i >= 0) arr.splice(i, 1); else arr.push(nm);
+      var r = document.getElementById("mcResults"); if(r){ r.innerHTML = mcResultsHTML(); wireToggles(r); }
+      var c = document.getElementById("mcChips"); if(c){ c.innerHTML = mcChipsHTML(); wireToggles(c); }
+      var nb = document.getElementById("myCargaran"); if(nb && installedContext()){ /* rules preview refreshes on save/render */ }
+    }); });
+  }
+  wireToggles(document);
+  var ms = document.getElementById("mcSearch");
+  if(ms) ms.addEventListener("input", function(){ mcQuery = ms.value; var r = document.getElementById("mcResults"); if(r){ r.innerHTML = mcResultsHTML(); wireToggles(r); } });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-mc-sport]"), function(c){ c.addEventListener("change", function(){ mcDraft.sports[c.getAttribute("data-mc-sport")] = !!c.checked; }); });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-mc-info]"), function(c){ c.addEventListener("change", function(){ mcDraft.info[c.getAttribute("data-mc-info")] = !!c.checked; }); });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-mc-freq]"), function(c){ c.addEventListener("change", function(){ if(c.checked) mcDraft.freq = c.getAttribute("data-mc-freq"); }); });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-mc-save]"), function(b){ b.addEventListener("click", function(){ profileSavePanel(); }); });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-mc-skip]"), function(b){ b.addEventListener("click", function(){ profileSkipPanel(); }); });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-mc-notify]"), function(b){ b.addEventListener("click", function(){ requestNotifyPermission(true); }); });
+}
 
 /* ---------- Ad placeholder (store-build pattern) ---------- */
 function adState(){
   try { return JSON.parse(localStorage.getItem(LS_AD) || "{}") || {}; } catch(e){ return {}; }
 }
 function saveAdState(s){ try { localStorage.setItem(LS_AD, JSON.stringify(s)); } catch(e){} }
+/* ad-manners-v1 (review P2.1/P2.2): the placeholder modal NEVER shows —
+   no real ad exists yet, and a locked door is the worst greeting for a
+   returning user. Opens are still counted. When real ads land, the gate
+   is the manners contract: fourth open or later, at most once a day.
+   Flip ADS_LIVE in one place when the network is real. */
+var ADS_LIVE = false;
 function maybeShowAd(){
   var s = adState();
   var now = Date.now();
-  if((s.opens || 0) >= 2 && now - (s.lastAd || 0) >= 3600000){
+  if(ADS_LIVE && (s.opens || 0) >= 4 && now - (s.lastAd || 0) >= 86400000){
     s.lastAd = now; saveAdState(s);
     var modal = document.getElementById("adModal");
     var close = document.getElementById("adClose");
@@ -513,14 +882,31 @@ function maybeShowAd(){
   var s = adState();
   s.opens = (s.opens || 0) + 1;
   saveAdState(s);
+  ensureProfile();
+  mcDraft = profileGet();
+  /* A shared link can carry the team (review P9.2): ?team= lands the
+     coworker on the exact number that was quoted. A saved My Cargaran
+     football team opens its detail the same way. */
+  try{
+    if(typeof location !== "undefined" && location.search){
+      var tp = new URLSearchParams(location.search).get("team");
+      if(tp){ var mt = SNAP.teams.filter(function(t){ return t.team.toLowerCase() === tp.toLowerCase(); })[0];
+        if(mt){ state.q = mt.team; state.openTeam = mt.team; } }
+    }
+  }catch(e){}
+  if(!state.openTeam && mcDraft.setupDone && (mcDraft.teams.football || []).length){
+    var pt = teamByName(mcDraft.teams.football[0]);
+    if(pt){ state.openTeam = pt.team; }
+  }
   render();
   maybeShowAd();
-  setInterval(maybeShowAd, 3600000);
+  /* ad-manners-v1: no hourly re-check — a modal never interrupts a
+     session in progress (review P2.2). */
   if("serviceWorker" in navigator){ navigator.serviceWorker.register("./sw.js").catch(function(){}); }
 })();
 
 /* Test hook (used by the offline verification harness; harmless in production). */
-window.__CARGARAN = { state: state, visibleTeams: visibleTeams, teamMatches: teamMatches, ratingsHtml: ratingsHtml, gameHtml: gameHtml, trackRecordHtml: trackRecordHtml, signupHtml: signupHtml, GAMEDAY_FORM_ENDPOINT: GAMEDAY_FORM_ENDPOINT, SNAP: SNAP };
+window.__CARGARAN = { state: state, visibleTeams: visibleTeams, teamMatches: teamMatches, ratingsHtml: ratingsHtml, gameHtml: gameHtml, probHtml: probHtml, followedTeams: followedTeams, myTeamsHtml: myTeamsHtml, closestGame: closestGame, openFollowedTeam: openFollowedTeam, moveHtml: moveHtml, ratingGloss: ratingGloss, trackRecordHtml: trackRecordHtml, signupHtml: signupHtml, GAMEDAY_FORM_ENDPOINT: GAMEDAY_FORM_ENDPOINT, SNAP: SNAP, compareHtml: compareHtml, shareLineFor: shareLineFor, profile: { get: profileGet, save: profileSavePanel, skip: profileSkipPanel, ensure: ensureProfile, installed: installedContext, rules: notificationRules, html: myCargaranHTML } };
 })();
 </script>
 </body>
