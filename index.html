@@ -532,7 +532,7 @@ function render(){
   var html = '<div class="hero"><div class="kicker">Cargaran &middot; College Football</div>'
     + '<h1>Cargaran Ratings</h1>'
     + '<p class="sub">One number for every FBS team — how many points better or worse than an average team on a neutral field — plus the system&rsquo;s published predictions for this week&rsquo;s games. Every prediction is made before kickoff and graded after. No exceptions.</p>'
-    + '<p class="sub" style="margin-top:6px">Ratings through '+esc(meta.ratingsAsOf || "")+'. The full composite refresh lands Wednesday, December 2.</p>'
+    + '<p class="sub" style="margin-top:6px">Ratings through '+esc(meta.ratingsAsOf || "")+'.</p>'
     + '<p class="sub" style="margin-top:8px"><a href="#ratingsWrap" style="color:#ffd9a8">Find your team &darr;</a> &middot; <a href="#myCargaran" style="color:#ffd9a8">My Cargaran</a></p></div>'
 
     + trackRecordHtml()
@@ -561,7 +561,7 @@ function render(){
 
     + '<footer>Cargaran Ratings &middot; Cargaran<br>'
     + 'Ratings data as of '+esc(meta.ratingsAsOf || "")+' &middot; Predictions published '+esc(meta.generated || "")+', before kickoff.<br>'
-    + '<a href="about.html">How Cargaran works</a>' + (installedContext() ? '' : ' &middot; <a href="news/" target="_blank" rel="noopener">Cargaran news &amp; analysis</a>') + ' &middot; <a href="https://muse.ai/s/cargaran-privacy-policies-bxn6yr32nxfxd3/Yr1BlH4d2e_Ij47E-6pFnceC9TTk2ppeSZ08MAP-DOQ#cargaran-ratings">Privacy Policy</a></footer>';
+    + '<a href="about.html">How Cargaran works</a>' + (installedContext() ? '' : ' &middot; <a href="news/" target="_blank" rel="noopener">Cargaran news &amp; analysis</a>') + ' &middot; <a href="https://cargaran.github.io/">Home</a> &middot; <a href="https://cargaran.github.io/about.html">About</a> &middot; <a href="https://cargaran.github.io/privacy.html">Privacy Policy</a> &middot; <a href="https://cargaran.github.io/contact.html">Contact</a></footer>';
   document.getElementById("app").innerHTML = html;
   wire();
 }
