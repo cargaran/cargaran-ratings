@@ -250,7 +250,7 @@ function gameHtml(g){
       + '<div class="tscore">'+t.score+'</div></div>';
   }
   return '<div class="card">'
-    + '<div class="game-head"><span class="pill">'+esc(g.conf)+' Championship</span>'
+    + '<div class="game-head"><span class="pill">'+esc(g.label || (g.conf + ' Championship'))+'</span>'
     + (closestGame() === g ? '<span class="pill" style="background:#14213A;color:#F0EAD9">&#9733; Closest call &mdash; game of the week</span>' : '')
     + '<span class="dim small">'+esc(g.date)+' &middot; '+esc(g.site)+'</span></div>'
     + '<div style="margin-top:8px">'+row(a)+row(b)+'</div>'
