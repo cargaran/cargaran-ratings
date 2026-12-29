@@ -1,4 +1,4 @@
-// cargaran-ratings-v15 — app-shell service worker.
+// cargaran-ratings-v16 — app-shell service worker.
 // Cache-first shell. The app has no live data feeds: ratings and predictions
 // ship inside data.js, so a weekly refresh replaces data.js (and this cache
 // version bumps with it when the shell itself changes).
@@ -16,6 +16,8 @@
 // v9: rank-movement-v1 (▲n/▼n markers from data.js prevRank, snapshotted
 //     Nov 30, 2026 for the Dec 2 composite) + prob-split-v1 (prediction
 //     cards use the standard split-bar component with both % set large).
+// v16: Dec 29, 2026 ratings refresh (bowls + CFP first round; CFP quarterfinal
+//     predictions) — cache bump so returning visitors get the new data.js.
 // v15: Dec 28, 2026 ratings refresh (bowls + CFP first round; CFP quarterfinal
 //     predictions) — cache bump so returning visitors get the new data.js.
 // v14: Dec 27, 2026 ratings refresh (bowls + CFP first round; CFP quarterfinal
@@ -28,7 +30,7 @@
 //     closest-call-v1 (FanMatch-pattern badge on the week's closest
 //     published prediction). CACHE const aligned to the header version
 //     (it had lagged at v10).
-const CACHE = 'cargaran-ratings-v15';
+const CACHE = 'cargaran-ratings-v16';
 const SHELL = ['./', './index.html', './about.html', './data.js', './manifest.json', './icon-192.png', './icon-512.png', './icon-512-maskable.png'];
 
 self.addEventListener('install', (event) => {
